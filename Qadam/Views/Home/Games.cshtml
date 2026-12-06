@@ -1,0 +1,9 @@
+@{ ViewData["Title"] = "Ойындар"; }
+<section class="page-hero container"><div class="eyebrow">ОЙНА ЖӘНЕ ҮЙРЕН</div><h1>Біліміңді <span>сынап көр.</span></h1><p>Тапсырмаларды орындап, ұпай жина.</p></section>
+<section class="container game-layout">
+ <div class="game-card"><div class="game-icon">⌁</div><span class="tag">ЛОГИКА · 5 СҰРАҚ</span><h2>Кодтағы қатені тап</h2><p>Кодты оқып, дұрыс нұсқаны таңда.</p><pre><code>int age = 18;
+if (age = 18) {
+  cout &lt;&lt; "OK";
+}</code></pre><p class="question">Мұнда қандай қате бар?</p><div class="answers"><button onclick="checkAnswer(this,false)">cout орнына cin жазу керек</button><button onclick="checkAnswer(this,true)">Салыстыру үшін == қолдану керек</button><button onclick="checkAnswer(this,false)">int орнына string жазу керек</button></div><p id="gameFeedback" class="feedback" aria-live="polite"></p></div>
+ <div class="game-side"><div class="side-stat"><span>🏆</span><div><small>Жинаған ұпай</small><b id="points">0 XP</b></div></div><div class="side-stat"><span>🔥</span><div><small>Қатарынан оқу</small><b>1 күн</b></div></div><div class="tip-card"><b>Qadam кеңесі</b><p>Күн сайын 15 минут практика жаса. Тұрақтылық — жетістіктің кілті.</p></div></div>
+</section>

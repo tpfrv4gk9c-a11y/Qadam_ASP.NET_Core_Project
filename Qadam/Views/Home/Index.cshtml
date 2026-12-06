@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "Білімге бастар қадам";
+}
+<section class="hero container">
+    <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> БОЛАШАҚ ОСЫНДА БАСТАЛАДЫ</div>
+        <h1>Біліміңді дамыт.<br><span>Мүмкіндігіңді</span><br>аш.</h1>
+        <p class="hero-text">Qadam — үйренуді қызықты ойынға айналдыратын заманауи білім беру платформасы. Код жаз, тапсырма орында және жаңа деңгейге көтеріл.</p>
+        <div class="hero-buttons">
+            <a class="btn" asp-controller="Home" asp-action="Register">Оқуды бастау <span>↗</span></a>
+            <a class="btn btn-ghost" asp-controller="Home" asp-action="Courses">Курстарды көру</a>
+        </div>
+        <div class="hero-proof"><div class="avatar-stack"><i>Ә</i><i>А</i><i>М</i><i>+</i></div><span><b>1 200+</b> оқушы өз жолын бастады</span></div>
+    </div>
+    <div class="hero-visual">
+        <div class="orb orb-one"></div><div class="orb orb-two"></div>
+        <div class="code-window">
+            <div class="window-head"><div class="window-dots"><i></i><i></i><i></i></div><span>your_first_step.cpp</span><span class="window-status">● LIVE</span></div>
+            <div class="code-lines">
+                <div><em>01</em><span class="purple">#include</span> <span class="green">&lt;iostream&gt;</span></div>
+                <div><em>02</em><span class="muted">// Сенің алғашқы қадамың</span></div>
+                <div><em>03</em><span class="purple">int</span> main() {</div>
+                <div><em>04</em>&nbsp;&nbsp;std::cout &lt;&lt; <span class="yellow">"Hello, Qadam!"</span>;</div>
+                <div><em>05</em>&nbsp;&nbsp;<span class="purple">return</span> <span class="orange">0</span>;</div>
+                <div><em>06</em>}</div>
+            </div>
+            <div class="code-result"><span class="result-check">✓</span><div><small>OUTPUT</small><b>Hello, Qadam!</b></div><span class="result-time">0.02s</span></div>
+        </div>
+        <div class="float-card progress-float"><span class="float-icon">⚡</span><div><small>Бүгінгі прогресс</small><b>+ 24 ұпай</b></div></div>
+        <div class="float-card level-float"><span class="level-star">✦</span><div><small>Сенің деңгейің</small><b>Бастаушы · 03</b></div></div>
+    </div>
+</section>
+<section class="stats container">
+    <div><b>3</b><span>Бағдарламалау тілі</span></div><div><b>25+</b><span>Практикалық тапсырма</span></div><div><b>4</b><span>Оқу бағыты</span></div><div><b>∞</b><span>Даму мүмкіндігі</span></div>
+</section>
+<section class="section container">
+    <div class="section-heading"><div><div class="eyebrow">QADAM МҮМКІНДІКТЕРІ</div><h2>Үйренудің жаңа жолы</h2></div><p>Теорияны практикамен ұштастыр. Әр қадамың — жаңа жетістік.</p></div>
+    <div class="feature-grid">
+        <a class="feature-card feature-purple" asp-controller="Home" asp-action="Courses"><div class="feature-icon">⌘</div><span class="card-kicker">01 / LEARN</span><h3>Интерактивті сабақтар</h3><p>C++, Python және Java тілдерін нөлден бастап меңгер.</p><span class="card-arrow">↗</span></a>
+        <a class="feature-card feature-blue" asp-controller="Home" asp-action="Games"><div class="feature-icon">◇</div><span class="card-kicker">02 / PLAY</span><h3>Білімді ойынмен бекіт</h3><p>Кодтағы қатені тап, логикалық тапсырмаларды орында.</p><span class="card-arrow">↗</span></a>
+        <a class="feature-card feature-orange" asp-controller="Home" asp-action="Assistant"><div class="feature-icon">✳</div><span class="card-kicker">03 / CREATE</span><h3>AI көмекші</h3><p>Сұрақ қойып, күрделі тақырыптарды оңай түсін.</p><span class="card-arrow">↗</span></a>
+    </div>
+</section>
+<section class="cta container"><div><div class="eyebrow">ӨЗ ЖОЛЫҢДЫ БАСТА</div><h2>Үлкен жетістік<br>кішкентай қадамнан басталады.</h2><p>Бүгін алғашқы қадамыңды жаса.</p><a class="btn btn-light" asp-controller="Home" asp-action="Register">Тегін тіркелу <span>↗</span></a></div><div class="cta-symbol">Q.</div></section>

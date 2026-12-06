@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — Qadam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
+    <nav class="main-nav">
+        <a asp-controller="Home" asp-action="Index">Басты бет</a>
+        <a asp-controller="Home" asp-action="Courses">Курстар</a>
+        <a asp-controller="Home" asp-action="Games">Ойындар</a>
+        <a asp-controller="Home" asp-action="Assistant">AI көмекші</a>
+    </nav>
+    <div class="top-actions">
+        <button class="icon-btn" id="themeToggle" title="Тақырыпты ауыстыру">☼</button>
+        <a class="login-link" asp-controller="Home" asp-action="Login">Кіру</a>
+        <a class="btn btn-small" asp-controller="Home" asp-action="Register">Тіркелу</a>
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-label="Мәзір">☰</button>
+</header>
+<main>
+    @RenderBody()
+</main>
+<footer class="footer">
+    <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
+    <span>© 2026 Qadam. Білімге бастар қадам.</span>
+    <span>Қазақша · Русский · English</span>
+</footer>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
