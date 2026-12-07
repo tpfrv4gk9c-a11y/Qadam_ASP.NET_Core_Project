@@ -1,0 +1,49 @@
+@model TeacherDashboardViewModel
+@{ ViewData["Title"] = "Оқытушы тақтасы"; }
+<div class="dashboard-heading"><div><span class="eyebrow">TEACHER</span><h1>Оқытушы тақтасы</h1></div><a class="btn" asp-controller="Courses" asp-action="Create">Жаңа курс</a></div>
+<div class="metric-grid">
+    <div class="metric"><b>@Model.Courses.Count</b><span>Барлық курс</span></div>
+    <div class="metric"><b>@Model.Published</b><span>Жарияланған</span></div>
+    <div class="metric"><b>@Model.Drafts</b><span>Draft</span></div>
+    <div class="metric"><b>@Model.Students</b><span>Бірегей студент</span></div>
+    <div class="metric"><b>@Model.PendingCount</b><span>Бағалауды күтеді</span></div>
+    <div class="metric"><b>@(Model.AverageTestPercent?.ToString("0.#") ?? "—")@(Model.AverageTestPercent.HasValue ? "%" : "")</b><span>Тесттердің орташа нәтижесі</span></div>
+</div>
+<h2>Бағалауды күтіп тұрған тапсырмалар</h2>
+@if (Model.Pending.Count == 0) { <p class="muted">Бағаланбаған жауап жоқ.</p> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Курс</th><th>Нұсқа</th><th>Жіберілді (UTC)</th><th></th></tr></thead><tbody>
+        @foreach (var p in Model.Pending)
+        {
+            <tr><td>@p.StudentName</td><td>@p.AssignmentTitle</td><td>@p.CourseTitle</td><td>#@p.Revision</td><td>@p.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td><a asp-controller="Assignments" asp-action="Submissions" asp-route-id="@p.AssignmentId">Бағалау →</a></td></tr>
+        }
+    </tbody></table></div>
+}
+<h2>Соңғы тест нәтижелері</h2>
+@if (Model.RecentAttempts.Count == 0) { <p class="muted">Студенттер әлі тест тапсырмаған.</p> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тест</th><th>Нәтиже</th><th>Күй</th><th>Уақыт (UTC)</th></tr></thead><tbody>
+        @foreach (var a in Model.RecentAttempts)
+        {
+            <tr><td>@a.Student.FullName</td><td>@a.TestTitleSnapshot</td><td>@a.EarnedPoints/@a.MaximumPoints · @a.Percentage.ToString("0.##")%</td><td><span class="status-badge">@(a.Passed ? "Өтті" : "Өтпеді")</span></td><td>@a.SubmittedAt?.ToString("dd.MM.yyyy HH:mm")</td></tr>
+        }
+    </tbody></table></div>
+}
+<h2>Соңғы бағаланған жұмыстар</h2>
+@if (Model.RecentGraded.Count == 0) { <p class="muted">Бағаланған жұмыс жоқ.</p> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Баға</th><th>Күй</th></tr></thead><tbody>
+        @foreach (var s in Model.RecentGraded) { <tr><td>@s.Student.FullName</td><td>@s.Assignment.Title</td><td>@s.Score/@s.Assignment.MaxScore</td><td>@s.Status.ToDisplay()</td></tr> }
+    </tbody></table></div>
+}
+<h2>Курстарым</h2>
+<div class="card-grid">
+    @foreach (var c in Model.Courses)
+    {
+        <article class="panel"><span class="status-badge">@c.Status.ToDisplay()</span><h3>@c.Title</h3><p>@c.Students студент · @c.Lessons сабақ · @c.Tests тест · @c.Assignments тапсырма</p>
+            <a class="text-link" asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Контент →</a> <a class="text-link" asp-controller="Courses" asp-action="Students" asp-route-id="@c.Id">Студенттер →</a></article>
+    }
+</div>

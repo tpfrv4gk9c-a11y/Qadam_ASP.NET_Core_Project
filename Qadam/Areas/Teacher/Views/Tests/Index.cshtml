@@ -1,0 +1,22 @@
+@model IReadOnlyList<Test>
+@{ var course = (Course)ViewBag.Course; ViewData["Title"] = "Тесттер"; }
+<div class="dashboard-heading"><div><span class="eyebrow">ТЕСТТЕР</span><h1>@course.Title</h1></div><a class="btn btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@course.Id">← Контент</a></div>
+<section class="panel">
+    <h2>Жаңа тест</h2>
+    <form asp-action="Create" method="post" class="form-panel">
+        <input type="hidden" name="courseId" value="@course.Id" />
+        <label for="Title">Атауы</label><input id="Title" name="Title" required maxlength="180" />
+        <label for="Description">Сипаттама</label><input id="Description" name="Description" maxlength="1500" />
+        <label for="TopicId">Тақырып (міндетті емес)</label><select id="TopicId" name="TopicId" asp-items="ViewBag.Topics"><option value="">— бүкіл курс —</option></select>
+        <label for="PassingPercentage">Өту балы, %</label><input id="PassingPercentage" name="PassingPercentage" type="number" min="0" max="100" value="70" />
+        <label for="TimeLimitMinutes">Уақыт шегі, минут</label><input id="TimeLimitMinutes" name="TimeLimitMinutes" type="number" min="1" max="240" value="30" />
+        <button class="btn" type="submit">Тест құру (draft)</button>
+    </form>
+</section>
+@if (Model.Count == 0) { <div class="empty-state">Тест жоқ.</div> }
+<div class="card-grid">
+    @foreach (var t in Model)
+    {
+        <article class="panel"><span class="status-badge">@t.Status.ToDisplay()</span><h3>@t.Title</h3><p>@t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%@(t.Topic is null ? "" : $" · {t.Topic.Title}")</p><a class="text-link" asp-action="Manage" asp-route-id="@t.Id">Басқару →</a></article>
+    }
+</div>

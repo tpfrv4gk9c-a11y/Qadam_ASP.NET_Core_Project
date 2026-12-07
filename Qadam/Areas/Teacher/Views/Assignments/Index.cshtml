@@ -1,0 +1,36 @@
+@model IReadOnlyList<Assignment>
+@{ var course = (Course)ViewBag.Course; ViewData["Title"] = "Тапсырмалар"; }
+<div class="dashboard-heading"><div><span class="eyebrow">ТАПСЫРМАЛАР</span><h1>@course.Title</h1></div><a class="btn btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@course.Id">← Контент</a></div>
+<section class="panel">
+    <h2>Жаңа тапсырма</h2>
+    <form asp-action="Create" method="post" class="form-panel">
+        <input type="hidden" name="courseId" value="@course.Id" />
+        <label for="Title">Атауы</label><input id="Title" name="Title" required maxlength="180" />
+        <label for="Description">Сипаттама</label><textarea id="Description" name="Description" required maxlength="5000" rows="4"></textarea>
+        <label for="Instructions">Нұсқаулық</label><textarea id="Instructions" name="Instructions" maxlength="5000" rows="4"></textarea>
+        <label for="TopicId">Тақырып (міндетті емес)</label><select id="TopicId" name="TopicId" asp-items="ViewBag.Topics"><option value="">— бүкіл курс —</option></select>
+        <label for="MaxScore">Максимум балл</label><input id="MaxScore" name="MaxScore" type="number" min="1" max="1000" value="100" />
+        <label for="DueDate">Тапсыру мерзімі (UTC, міндетті емес)</label><input id="DueDate" name="DueDate" type="datetime-local" />
+        <label class="check"><input name="Publish" type="checkbox" value="true" /><span>Бірден жариялау</span></label><input type="hidden" name="Publish" value="false" />
+        <button class="btn" type="submit">Құру</button>
+    </form>
+</section>
+@if (Model.Count == 0) { <div class="empty-state">Тапсырма жоқ.</div> }
+<div class="card-grid">
+    @foreach (var a in Model)
+    {
+        var pending = a.Submissions.Count(s => s.Status is SubmissionStatus.Submitted or SubmissionStatus.UnderReview);
+        <article class="panel">
+            <span class="status-badge">@a.Status.ToDisplay()</span>
+            <h3>@a.Title</h3>
+            <p>@a.Submissions.Count жауап · бағалауды күтеді: @pending · макс. @a.MaxScore · мерзімі: @(a.DueDate?.ToString("dd.MM.yyyy HH:mm") ?? "жоқ")</p>
+            <div class="actions">
+                <a asp-action="Submissions" asp-route-id="@a.Id">Жауаптар</a>
+                <a asp-action="Edit" asp-route-id="@a.Id">Өзгерту</a>
+                @if (a.Status != AssignmentStatus.Published) { <form asp-action="SetStatus" method="post"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="status" value="Published" /><button type="submit">Жариялау</button></form> }
+                @if (a.Status == AssignmentStatus.Published) { <form asp-action="SetStatus" method="post"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="status" value="Draft" /><button type="submit">Draft</button></form> }
+                @if (a.Status != AssignmentStatus.Archived) { <form asp-action="SetStatus" method="post" data-confirm="Тапсырманы архивтеу керек пе?"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="status" value="Archived" /><button type="submit">Архив</button></form> }
+            </div>
+        </article>
+    }
+</div>

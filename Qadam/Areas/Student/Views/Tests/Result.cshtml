@@ -1,0 +1,24 @@
+@model TestAttempt
+@{ ViewData["Title"] = "Тест нәтижесі"; }
+<div class="result-hero @(Model.Passed ? "passed" : "failed")">
+    <span class="tag">НӘТИЖЕ · @Model.TestTitleSnapshot</span>
+    <h1>@Model.Percentage.ToString("0.##")%</h1>
+    <p>@(Model.Passed ? "Тест сәтті тапсырылды." : $"Өту балы — {Model.PassingPercentageSnapshot}%. Материалды қайталап, қайта көріңіз.")</p>
+    <b>@Model.EarnedPoints / @Model.MaximumPoints ұпай</b>
+    <p class="muted">Тапсырылған уақыты: @Model.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") UTC</p>
+    <a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.Test.CourseId">Курс бетіне</a>
+    <a class="btn btn-ghost" asp-action="History">Тест тарихы</a>
+</div>
+<h2>Жауаптарды талдау</h2>
+<div class="stack">
+    @foreach (var a in Model.Answers)
+    {
+        <article class="panel">
+            <span class="status-badge">@(a.IsCorrect ? "✓ Дұрыс" : "✗ Қате")</span>
+            <h3>@a.QuestionSnapshot</h3>
+            <p>Сіздің жауабыңыз: <b>@(a.SelectedAnswerSnapshot ?? "Жауап берілмеді")</b></p>
+            @if (!a.IsCorrect) { <p>Дұрыс жауап: <b>@a.CorrectAnswerSnapshot</b></p> }
+            @if (!string.IsNullOrWhiteSpace(a.ExplanationSnapshot)) { <p class="muted">@a.ExplanationSnapshot</p> }
+        </article>
+    }
+</div>

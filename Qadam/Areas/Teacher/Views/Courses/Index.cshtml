@@ -1,0 +1,26 @@
+@model IReadOnlyList<TeacherCourseRow>
+@{ ViewData["Title"] = "Курстарым"; }
+<div class="dashboard-heading"><h1>Курстарым</h1><a class="btn" asp-action="Create">Курс құру</a></div>
+@if (Model.Count == 0) { <div class="empty-state"><p>Әзірге курс жоқ.</p><a class="btn" asp-action="Create">Алғашқы курсты құру</a></div> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Атауы</th><th>Санат</th><th>Күй</th><th>Студент</th><th>Сабақ / Тест / Тапсырма</th><th>Әрекет</th></tr></thead><tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Title</td><td>@c.Category</td><td><span class="status-badge">@c.Status.ToDisplay()</span></td><td>@c.Students</td><td>@c.Lessons / @c.Tests / @c.Assignments</td>
+                <td class="actions">
+                    <a asp-action="Edit" asp-route-id="@c.Id">Өзгерту</a>
+                    <a asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Контент</a>
+                    <a asp-controller="Tests" asp-action="Index" asp-route-courseId="@c.Id">Тесттер</a>
+                    <a asp-controller="Assignments" asp-action="Index" asp-route-courseId="@c.Id">Тапсырмалар</a>
+                    <a asp-action="Students" asp-route-id="@c.Id">Студенттер</a>
+                    @if (c.Status == PublicationStatus.Published) { <a asp-area="" asp-controller="Courses" asp-action="Details" asp-route-slug="@c.Slug">Каталогта</a> }
+                    @if (c.Status != PublicationStatus.Published) { <form asp-action="Publish" method="post"><input type="hidden" name="id" value="@c.Id" /><button type="submit">Жариялау</button></form> }
+                    @if (c.Status == PublicationStatus.Published) { <form asp-action="Unpublish" method="post"><input type="hidden" name="id" value="@c.Id" /><button type="submit">Draft-қа қайтару</button></form> }
+                    @if (c.Status != PublicationStatus.Archived) { <form asp-action="Archive" method="post" data-confirm="Курсты архивке жіберу керек пе? Студенттер оны көрмейді."><input type="hidden" name="id" value="@c.Id" /><button type="submit">Архив</button></form> }
+                </td>
+            </tr>
+        }
+    </tbody></table></div>
+}

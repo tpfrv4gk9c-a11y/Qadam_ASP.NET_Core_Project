@@ -7,31 +7,42 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
 </head>
 <body>
 <header class="topbar">
-    <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
+    <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
     <nav class="main-nav">
-        <a asp-controller="Home" asp-action="Index">Басты бет</a>
-        <a asp-controller="Home" asp-action="Courses">Курстар</a>
-        <a asp-controller="Home" asp-action="Games">Ойындар</a>
-        <a asp-controller="Home" asp-action="Assistant">AI көмекші</a>
+        <a asp-area="" asp-controller="Home" asp-action="Index">Басты бет</a>
+        <a asp-area="" asp-controller="Courses" asp-action="Index">Курстар</a>
     </nav>
     <div class="top-actions">
-        <button class="icon-btn" id="themeToggle" title="Тақырыпты ауыстыру">☼</button>
-        <a class="login-link" asp-controller="Home" asp-action="Login">Кіру</a>
-        <a class="btn btn-small" asp-controller="Home" asp-action="Register">Тіркелу</a>
+        <button class="icon-btn" id="themeToggle" type="button" title="Ашық/қараңғы режим" aria-label="Ашық/қараңғы режимді ауыстыру">☼</button>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="login-link" asp-area="" asp-controller="Profile" asp-action="Index">Профиль</a>
+            <a class="btn btn-small" asp-area="@(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student")" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a>
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-ghost btn-small" type="submit">Шығу</button></form>
+        }
+        else
+        {
+            <a class="login-link" asp-area="" asp-controller="Account" asp-action="Login">Кіру</a>
+            <a class="btn btn-small" asp-area="" asp-controller="Account" asp-action="Register">Тіркелу</a>
+        }
     </div>
-    <button class="menu-toggle" id="menuToggle" aria-label="Мәзір">☰</button>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Мәзір" aria-expanded="false">☰</button>
 </header>
 <main>
+    @if (TempData["Success"] is string success) { <div class="container notice success" role="status">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="container notice error" role="alert">@error</div> }
     @RenderBody()
 </main>
 <footer class="footer">
-    <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
+    <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
     <span>© 2026 Qadam. Білімге бастар қадам.</span>
-    <span>Қазақша · Русский · English</span>
+    <span>Интерфейс тілі: қазақша</span>
 </footer>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

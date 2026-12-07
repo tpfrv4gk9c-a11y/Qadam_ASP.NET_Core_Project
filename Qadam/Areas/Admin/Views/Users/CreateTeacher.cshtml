@@ -1,0 +1,11 @@
+@model CreateTeacherViewModel
+@{ ViewData["Title"] = "Teacher құру"; }
+<div class="dashboard-heading"><h1>Teacher аккаунтын құру</h1><a class="btn btn-ghost" asp-action="Index">← Пайдаланушылар</a></div>
+<form asp-action="CreateTeacher" method="post" class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" /><span asp-validation-for="FullName" class="field-validation-error"></span>
+    <label asp-for="Email"></label><input asp-for="Email" autocomplete="off" /><span asp-validation-for="Email" class="field-validation-error"></span>
+    <label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" /><span asp-validation-for="Password" class="field-validation-error"></span>
+    <p class="muted">Құпиясөз: кемінде 8 таңба, бас және кіші латын әрпі, цифр. Оқытушы кіргеннен кейін оны «Профиль → Құпиясөзді өзгерту» арқылы ауыстыруы керек.</p>
+    <button class="btn" type="submit">Teacher құру</button>
+</form>

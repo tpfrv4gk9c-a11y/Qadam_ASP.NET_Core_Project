@@ -1,0 +1,28 @@
+@model IReadOnlyList<AdminUserRow>
+@{ ViewData["Title"] = "Пайдаланушылар"; var roleFilter = ViewBag.RoleFilter as string; }
+<div class="dashboard-heading"><h1>Пайдаланушылар</h1><a class="btn" asp-action="CreateTeacher">Teacher құру</a></div>
+<form method="get" class="filter-bar" role="search">
+    <input name="search" value="@ViewBag.Search" placeholder="Аты немесе email" aria-label="Іздеу" maxlength="100" />
+    <select name="role" aria-label="Рөл"><option value="">Барлық рөл</option>@foreach (var r in Qadam.Data.Identity.Roles.All) { <option value="@r" selected="@(roleFilter == r)">@r</option> }</select>
+    <button class="btn" type="submit">Іздеу</button>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Аты</th><th>Email</th><th>Рөл</th><th>Күй</th><th>Тіркелген</th><th></th></tr></thead><tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.FullName</td><td>@u.Email</td><td>@u.Roles</td>
+            <td><span class="status-badge">@(u.IsActive ? (u.IsLockedOut ? "Уақытша бұғатталған (lockout)" : "Белсенді") : "Бұғатталған")</span></td>
+            <td>@u.CreatedAt.ToString("dd.MM.yyyy")</td>
+            <td class="actions">
+                @if (u.IsActive)
+                {
+                    <form asp-action="SetLock" method="post" data-confirm="Пайдаланушыны бұғаттау керек пе? Оның белсенді сессиялары жабылады."><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="locked" value="true" /><button type="submit">Бұғаттау</button></form>
+                }
+                else
+                {
+                    <form asp-action="SetLock" method="post"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="locked" value="false" /><button type="submit">Қайта ашу</button></form>
+                }
+            </td>
+        </tr>
+    }
+</tbody></table></div>

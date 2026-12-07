@@ -1,0 +1,13 @@
+@model ProfileViewModel
+@{ ViewData["Title"] = "Профиль"; }
+<section class="page-hero container"><h1>Менің <span>профилім.</span></h1></section>
+<section class="container form-panel">
+    <form asp-action="Index" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="profile-avatar" aria-hidden="true">@(Model.FullName.Length > 0 ? Model.FullName[0] : 'Q')</div>
+        <p>@Model.Email · рөлі: <b>@Model.Role</b> · тіркелген: @Model.CreatedAt.ToString("dd.MM.yyyy")</p>
+        <label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" /><span asp-validation-for="FullName" class="field-validation-error"></span>
+        <label asp-for="Biography"></label><textarea asp-for="Biography" rows="5" maxlength="500"></textarea><span asp-validation-for="Biography" class="field-validation-error"></span>
+        <button class="btn" type="submit">Сақтау</button> <a class="btn btn-ghost" asp-action="ChangePassword">Құпиясөзді өзгерту</a>
+    </form>
+</section>

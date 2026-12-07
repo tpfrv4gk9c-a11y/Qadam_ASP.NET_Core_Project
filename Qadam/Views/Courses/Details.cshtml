@@ -1,0 +1,39 @@
+@model CourseDetailsViewModel
+@{ var c = Model.Course; ViewData["Title"] = c.Title; }
+<section class="page-hero container">
+    <span class="tag">@c.Category.Name · @c.Difficulty.ToDisplay()</span>
+    <h1>@c.Title</h1>
+    <p>@c.ShortDescription</p>
+    <p>Оқытушы: <strong>@c.Teacher.FullName</strong> · @c.Topics.Count тақырып · @c.Topics.Sum(t => t.Resources.Count) сабақ · @Model.Tests тест · @Model.Assignments тапсырма · @Model.Students студент</p>
+    @if (Model.IsEnrolled)
+    {
+        <a class="btn" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.Id">Оқуды жалғастыру</a>
+    }
+    else if (User.IsInRole("Student"))
+    {
+        <form asp-area="" asp-controller="Courses" asp-action="Enroll" method="post"><input type="hidden" name="id" value="@c.Id" /><button class="btn" type="submit">Курсқа тіркелу</button></form>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <a class="btn" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"{Context.Request.PathBase}{Context.Request.Path}")">Кіру және тіркелу</a>
+    }
+    else
+    {
+        <p class="muted">Курсқа тек Student рөліндегі пайдаланушы тіркеле алады.</p>
+    }
+</section>
+<section class="container section">
+    <h2>Курс туралы</h2>
+    @foreach (var paragraph in c.Description.Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <p>@paragraph</p> }
+    <h2>Курс мазмұны</h2>
+    <div class="stack">
+        @foreach (var topic in c.Topics)
+        {
+            <article class="panel">
+                <h3>@topic.Order. @topic.Title</h3>
+                @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p>@topic.Description</p> }
+                <ul>@foreach (var resource in topic.Resources) { <li>@resource.Title <span class="status-badge">@resource.Type.ToDisplay()</span></li> }</ul>
+            </article>
+        }
+    </div>
+</section>

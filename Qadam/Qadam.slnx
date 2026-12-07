@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Qadam.Tests.csproj" />
+  </Folder>
+  <Project Path="Qadam.csproj" />
+</Solution>

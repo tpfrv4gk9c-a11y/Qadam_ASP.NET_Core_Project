@@ -1,0 +1,59 @@
+# Орнату және конфигурация
+
+## Талаптар
+- .NET SDK **10.0.401** (`global.json` бекітеді; `rollForward: latestPatch`)
+- Қосымша құрал: `dotnet-ef 10.0.15` (`.config/dotnet-tools.json`, `dotnet tool restore` арқылы)
+- Браузердегі E2E үшін (міндетті емес): Node.js 20+ және жүйеде орнатылған Google Chrome
+
+## Development режимінде іске қосу
+```bash
+cd Qadam
+dotnet tool restore
+dotnet restore
+dotnet user-secrets init                     # бір рет
+dotnet user-secrets set "Bootstrap:AdminEmail"    "admin@qadam.local"
+dotnet user-secrets set "Bootstrap:AdminPassword" "<кемінде 8 таңба, бас/кіші әріп, сан>"
+dotnet user-secrets set "Seed:TeacherPassword"    "<күшті құпиясөз>"
+dotnet user-secrets set "Seed:StudentPassword"    "<міндетті емес: demo студент үшін>"
+dotnet run
+```
+Development-те іске қосылғанда:
+1. `Database:ApplyMigrationsOnStartup=true` — migration-дар автоматты қолданылады.
+2. `IdentityBootstrapper` рөлдерді (Student/Teacher/Admin) және конфигурацияда берілсе Admin аккаунтын құрады.
+3. `DevelopmentSeeder` (`Seed:Enabled=true`) санаттарды, demo оқытушыны, 6 курсты және жетістіктер анықтамалығын жүктейді. `Seed:StudentPassword` берілсе ғана demo студент құрылады.
+
+Құпиясөз берілмесе, аккаунт құпиясөзсіз құрылады және оған кіру мүмкін емес — бұл әдейі: source code-та ешқандай құпиясөз жоқ.
+Environment variables арқылы да беруге болады: `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword`, `Seed__TeacherPassword` т.б.
+
+## Конфигурация бөлімдері
+| Кілт | Әдепкі | Сипаттама |
+|---|---|---|
+| `ConnectionStrings:DefaultConnection` | `Data Source=Data/qadam.db` | SQLite файлы (ContentRoot-қа қатысты) |
+| `Database:ApplyMigrationsOnStartup` | `false` (Dev: `true`) | Іске қосылғанда `Migrate()` шақыру |
+| `Database:RunStartupTasks` | `true` | Bootstrap/seed орындау (тесттерде `false`) |
+| `Bootstrap:AdminEmail` / `AdminPassword` / `AdminFullName` | бос | Бірінші Admin; барлық ортада жұмыс істейді |
+| `Seed:Enabled` | `false` (Dev: `true`) | Demo контент (тек Development) |
+| `Seed:TeacherEmail` / `TeacherPassword` | `teacher@qadam.local` / жоқ | Demo оқытушы |
+| `Seed:StudentEmail` / `StudentPassword` | `student@qadam.local` / жоқ | Demo студент (құпиясөз берілсе ғана) |
+| `Security:SessionMinutes` | 60 | Auth cookie мерзімі (sliding) |
+| `Security:MaxFailedAccessAttempts` / `LockoutMinutes` | 5 / 15 | Lockout |
+| `Security:SecurityStampValidationSeconds` | 60 | Бұғатталған/құпиясөзі өзгерген пайдаланушының сессиясы осы уақыт ішінде жойылады |
+| `Security:AuthRateLimitPermits` / `AuthRateLimitWindowMinutes` | 10 / 5 (Dev: 50) | Login/Register POST үшін IP бойынша шектеу |
+
+Барлық `Security` мәндері `[Range]` арқылы валидацияланады (`ValidateOnStart`).
+
+## Production бойынша ескертпелер
+- `ASPNETCORE_ENVIRONMENT=Production`: HSTS қосулы, auth cookie `Secure=Always`, demo seed **орындалмайды**.
+- Migration-ды deploy кезінде бөлек қолданған дұрыс: `dotnet ef database update` немесе `dotnet ef migrations bundle`. Қажет болса `Database__ApplyMigrationsOnStartup=true`.
+- Migration қолданылмаған болса, startup bootstrap-ты өткізіп жібереді және лог жазады (қате схемаға жазбау үшін).
+- Admin құпиясөзін тек secret store / environment variable арқылы беріңіз. Бірінші кіруден кейін оны профильде өзгертіңіз.
+- SQLite бір серверлік орнатуға жарайды. Бірнеше инстанс қажет болса, SQL Server/PostgreSQL провайдеріне көшу керек (`decimal` агрегациясы сол кезде SQL-ге қайта көшіріледі).
+- DataProtection кілттері әдепкі бойынша пайдаланушы профилінде сақталады; бірнеше сервер/контейнер үшін ортақ кілт қоймасын баптаңыз.
+
+## Тексеру командалары
+```bash
+dotnet build Qadam.slnx -c Release
+dotnet test  Qadam.slnx -c Release
+dotnet list Qadam.slnx package --vulnerable --include-transitive
+dotnet ef migrations has-pending-model-changes
+```

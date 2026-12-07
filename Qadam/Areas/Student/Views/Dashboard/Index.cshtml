@@ -1,0 +1,63 @@
+@model StudentDashboardViewModel
+@{ ViewData["Title"] = "Оқу тақтасы"; }
+<div class="dashboard-heading"><div><span class="eyebrow">STUDENT</span><h1>Оқу тақтасы</h1></div><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
+<div class="metric-grid">
+    <div class="metric"><b>@Model.Courses.Count</b><span>Тіркелген курс</span></div>
+    <div class="metric"><b>@Model.CompletedCourses</b><span>Аяқталған курс</span></div>
+    <div class="metric"><b>@Model.CompletedResources</b><span>Аяқталған сабақ</span></div>
+    <div class="metric"><b>@Model.PassedAttempts / @Model.CompletedAttempts</b><span>Өткен / тапсырған тест</span></div>
+</div>
+<h2>Курстарым</h2>
+@if (Model.Courses.Count == 0)
+{
+    <div class="empty-state"><p>Әзірге курсқа тіркелмедіңіз.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Каталогты ашу</a></div>
+}
+else
+{
+    <div class="card-grid">
+        @foreach (var c in Model.Courses)
+        {
+            <article class="panel">
+                <span class="status-badge">@(c.Progress >= 100 ? "Аяқталды" : $"{c.Progress:0.##}%")</span>
+                <h3>@c.Title</h3>
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
+                <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Жалғастыру →</a>
+            </article>
+        }
+    </div>
+}
+<div class="two-column">
+    <section>
+        <h2>Соңғы тест нәтижелері</h2>
+        @if (Model.RecentAttempts.Count == 0) { <p class="muted">Әзірге тест тапсырылмаған.</p> }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>Тест</th><th>Нәтиже</th><th>Күй</th><th></th></tr></thead><tbody>
+                @foreach (var a in Model.RecentAttempts)
+                {
+                    <tr><td>@a.TestTitleSnapshot</td><td>@a.Percentage.ToString("0.##")%</td><td><span class="status-badge">@(a.Passed ? "Өтті" : "Өтпеді")</span></td><td><a asp-area="Student" asp-controller="Tests" asp-action="Result" asp-route-id="@a.PublicId">Ашу</a></td></tr>
+                }
+            </tbody></table></div>
+        }
+    </section>
+    <section>
+        <h2>Тапсырмалар</h2>
+        @foreach (var p in Model.PendingAssignments)
+        {
+            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@p.Id"><span>@p.Title <small class="muted">· @p.CourseTitle</small></span><b>@(p.DueDate.HasValue ? $"мерзімі {p.DueDate:dd.MM.yyyy}" : "тапсырылмаған")</b></a>
+        }
+        @foreach (var s in Model.RecentSubmissions)
+        {
+            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@s.AssignmentId"><span>@s.Assignment.Title</span><b>@s.Status.ToDisplay()@(s.Score.HasValue ? $" · {s.Score}/{s.Assignment.MaxScore}" : "")</b></a>
+        }
+        @if (Model.PendingAssignments.Count == 0 && Model.RecentSubmissions.Count == 0) { <p class="muted">Тапсырмалар жоқ.</p> }
+    </section>
+</div>
+<h2>Соңғы оқу әрекеттері</h2>
+@if (Model.RecentEvents.Count == 0) { <p class="muted">Әрекеттер әлі жоқ.</p> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Әрекет</th><th>Уақыты (UTC)</th></tr></thead><tbody>
+        @foreach (var e in Model.RecentEvents) { <tr><td>@AnalyticsEventTypes.ToDisplay(e.EventType)</td><td>@e.OccurredAt.ToString("dd.MM.yyyy HH:mm")</td></tr> }
+    </tbody></table></div>
+}

@@ -1,0 +1,8 @@
+{
+  "name": "qadam-browser-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Qadam Phase 01 нақты браузердегі E2E сценарий (Playwright-core + жүйелік Chrome).",
+  "scripts": { "e2e": "node run.mjs" },
+  "dependencies": { "playwright-core": "^1.65.2" }
+}

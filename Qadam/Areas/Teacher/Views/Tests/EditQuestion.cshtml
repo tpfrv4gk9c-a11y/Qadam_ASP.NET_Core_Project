@@ -1,0 +1,9 @@
+@model QuestionInputModel
+@{ ViewData["Title"] = "Сұрақты өзгерту"; }
+<div class="dashboard-heading"><h1>Сұрақты өзгерту</h1><a class="btn btn-ghost" asp-action="Manage" asp-route-id="@ViewBag.TestId">← Тест</a></div>
+<form asp-action="EditQuestion" method="post" class="form-panel">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <partial name="_QuestionFields" model="Model" />
+    <button class="btn" type="submit">Сақтау</button>
+</form>

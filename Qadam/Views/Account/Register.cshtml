@@ -1,0 +1,10 @@
+@model RegisterViewModel
+@{ Layout = "_AuthLayout"; ViewData["Title"] = "Тіркелу"; }
+<section class="auth-section"><form class="auth-card" asp-action="Register" method="post">
+<a class="brand auth-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a><h1>Студент аккаунтын ашу</h1><p>Тіркелу арқылы тек студент аккаунты ашылады. Оқытушы аккаунтын әкімші береді.</p>
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+<label asp-for="FullName"></label><input asp-for="FullName" autocomplete="name"/><span asp-validation-for="FullName" class="field-validation-error"></span>
+<label asp-for="Email"></label><input asp-for="Email" autocomplete="email"/><span asp-validation-for="Email" class="field-validation-error"></span>
+<label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password"/><small class="muted">Кемінде 8 таңба: бас және кіші латын әрпі, цифр.</small><span asp-validation-for="Password" class="field-validation-error"></span>
+<label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password"/><span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
+<button class="btn auth-submit" type="submit">Тіркелу</button><div class="auth-bottom">Аккаунтың бар ма? <a asp-action="Login">Кіру</a></div></form></section>

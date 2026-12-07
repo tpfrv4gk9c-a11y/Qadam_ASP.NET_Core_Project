@@ -1,0 +1,21 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+# SQLite деректер базасы (жеке деректер) Git-ке түспейді
+Data/*.db
+Data/*.db-shm
+Data/*.db-wal
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+coverage/
+*.trx
+appsettings.Local.json
+secrets.json
+.env

@@ -1,0 +1,40 @@
+@model LearningCourseViewModel
+@{ var c = Model.Course; ViewData["Title"] = c.Title; var progress = Model.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+<div class="dashboard-heading"><div><span class="eyebrow">КУРС</span><h1>@c.Title</h1><p>Жалпы прогресс: <b>@progress%</b></p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"><i style="width:@progress%"></i></div></div></div>
+<div class="stack">
+    @foreach (var topic in c.Topics)
+    {
+        <article class="panel">
+            <h2>@topic.Order. @topic.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted">@topic.Description</p> }
+            @foreach (var r in topic.Resources)
+            {
+                <a class="lesson-row" asp-action="Resource" asp-route-id="@r.Id"><span>@(Model.CompletedResourceIds.Contains(r.Id) ? "✓" : "○") @r.Title</span><span class="status-badge">@r.Type.ToDisplay()</span></a>
+            }
+            @if (topic.Resources.Count == 0) { <p class="muted">Материал жоқ.</p> }
+        </article>
+    }
+</div>
+<div class="two-column">
+    <section>
+        <h2>Тесттер</h2>
+        @if (Model.Tests.Count == 0) { <p class="muted">Жарияланған тест жоқ.</p> }
+        @foreach (var t in Model.Tests)
+        {
+            Model.BestAttempts.TryGetValue(t.Id, out var best);
+            <div class="list-row">
+                <span>@t.Title · @t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%@if (best is not null) { <b> · үздік: @best.Percentage.ToString("0.##")%</b> }</span>
+                <form asp-area="Student" asp-controller="Tests" asp-action="Start" method="post"><input type="hidden" name="id" value="@t.Id" /><button class="btn btn-small" type="submit">@(best is null ? "Бастау" : "Қайта тапсыру")</button></form>
+            </div>
+        }
+    </section>
+    <section>
+        <h2>Тапсырмалар</h2>
+        @if (Model.Assignments.Count == 0) { <p class="muted">Жарияланған тапсырма жоқ.</p> }
+        @foreach (var a in Model.Assignments)
+        {
+            Model.LatestSubmissions.TryGetValue(a.Id, out var latest);
+            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@a.Id"><span>@a.Title</span><b>@(latest is null ? "тапсырылмаған" : latest.Status.ToDisplay())@(latest?.Score is int sc ? $" · {sc}/{a.MaxScore}" : "")</b></a>
+        }
+    </section>
+</div>

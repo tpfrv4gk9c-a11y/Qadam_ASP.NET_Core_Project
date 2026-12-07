@@ -1,0 +1,10 @@
+@model TopicInputModel
+@{ ViewData["Title"] = "Тақырыпты өзгерту"; }
+<div class="dashboard-heading"><h1>Тақырыпты өзгерту</h1><a class="btn btn-ghost" asp-action="Manage" asp-route-courseId="@ViewBag.CourseId">← Контент</a></div>
+<form asp-action="EditTopic" method="post" class="form-panel">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="Title"></label><input asp-for="Title" maxlength="180" /><span asp-validation-for="Title" class="field-validation-error"></span>
+    <label asp-for="Description"></label><textarea asp-for="Description" rows="4" maxlength="1000"></textarea><span asp-validation-for="Description" class="field-validation-error"></span>
+    <button class="btn" type="submit">Сақтау</button>
+</form>

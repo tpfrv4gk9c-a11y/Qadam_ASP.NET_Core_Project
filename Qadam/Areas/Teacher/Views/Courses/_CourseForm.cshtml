@@ -1,0 +1,12 @@
+@model CourseEditViewModel
+<form method="post" class="form-panel">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="Title"></label><input asp-for="Title" maxlength="180" /><span asp-validation-for="Title" class="field-validation-error"></span>
+    <label asp-for="ShortDescription"></label><input asp-for="ShortDescription" maxlength="320" /><span asp-validation-for="ShortDescription" class="field-validation-error"></span>
+    <label asp-for="Description"></label><textarea asp-for="Description" rows="8" maxlength="8000"></textarea><span asp-validation-for="Description" class="field-validation-error"></span>
+    <label asp-for="CategoryId"></label><select asp-for="CategoryId" asp-items="ViewBag.Categories"><option value="0">— таңдаңыз —</option></select><span asp-validation-for="CategoryId" class="field-validation-error"></span>
+    <label asp-for="Difficulty"></label><select asp-for="Difficulty" asp-items="Html.GetEnumSelectList<CourseDifficulty>()"></select><span asp-validation-for="Difficulty" class="field-validation-error"></span>
+    <label asp-for="CoverImage"></label><input asp-for="CoverImage" type="url" maxlength="260" placeholder="https://..." /><span asp-validation-for="CoverImage" class="field-validation-error"></span>
+    <button class="btn" type="submit">Сақтау</button> <a class="btn btn-ghost" asp-action="Index">Болдырмау</a>
+</form>

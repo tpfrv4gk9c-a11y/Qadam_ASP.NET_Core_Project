@@ -1,0 +1,13 @@
+@model IReadOnlyList<TestAttempt>
+@{ ViewData["Title"] = "Тест тарихы"; }
+<div class="dashboard-heading"><h1>Тест әрекеттерінің тарихы</h1></div>
+@if (Model.Count == 0) { <div class="empty-state">Әзірге тест тапсырылмаған.</div> }
+else
+{
+    <div class="table-wrap"><table><thead><tr><th>Тест</th><th>Курс</th><th>Күні (UTC)</th><th>Ұпай</th><th>Нәтиже</th><th></th></tr></thead><tbody>
+        @foreach (var a in Model)
+        {
+            <tr><td>@a.TestTitleSnapshot</td><td>@a.Test.Course.Title</td><td>@a.SubmittedAt?.ToString("dd.MM.yyyy HH:mm")</td><td>@a.EarnedPoints/@a.MaximumPoints</td><td><span class="status-badge">@a.Percentage.ToString("0.##")% · @(a.Passed ? "өтті" : "өтпеді")</span></td><td><a asp-action="Result" asp-route-id="@a.PublicId">Ашу</a></td></tr>
+        }
+    </tbody></table></div>
+}

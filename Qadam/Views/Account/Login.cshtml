@@ -1,0 +1,9 @@
+@model LoginViewModel
+@{ Layout = "_AuthLayout"; ViewData["Title"] = "Кіру"; }
+<section class="auth-section"><form class="auth-card" asp-action="Login" method="post">
+<a class="brand auth-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a><h1>Аккаунтыңа кір</h1>
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div><input asp-for="ReturnUrl" type="hidden"/>
+<label asp-for="Email"></label><input asp-for="Email" autocomplete="email"/><span asp-validation-for="Email" class="field-validation-error"></span>
+<label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password"/><span asp-validation-for="Password" class="field-validation-error"></span>
+<label class="check"><input asp-for="RememberMe"/> <span>Мені есте сақтау</span></label>
+<button class="btn auth-submit" type="submit">Кіру</button><div class="auth-bottom">Аккаунтың жоқ па? <a asp-action="Register">Тіркелу</a></div></form></section>

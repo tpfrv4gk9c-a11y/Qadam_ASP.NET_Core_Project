@@ -1,0 +1,19 @@
+@model IReadOnlyList<AdminCourseRow>
+@{ ViewData["Title"] = "Курстар"; var current = ViewBag.Status as PublicationStatus?; }
+<div class="dashboard-heading"><h1>Курстар (модерация)</h1></div>
+<form method="get" class="filter-bar"><select name="status" aria-label="Күй"><option value="">Барлық күй</option>@foreach (var s in Enum.GetValues<PublicationStatus>()) { <option value="@s" selected="@(current == s)">@s.ToDisplay()</option> }</select><button class="btn" type="submit">Сүзу</button></form>
+<div class="table-wrap"><table><thead><tr><th>Курс</th><th>Оқытушы</th><th>Күй</th><th>Студент</th><th>Құрылған</th><th>Әрекет</th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr>
+            <td>@c.Title</td><td>@c.Teacher</td><td><span class="status-badge">@c.Status.ToDisplay()</span></td><td>@c.Students</td><td>@c.CreatedAt.ToString("dd.MM.yyyy")</td>
+            <td class="actions">
+                @if (c.Status == PublicationStatus.Published) { <a asp-area="" asp-controller="Courses" asp-action="Details" asp-route-slug="@c.Slug">Көру</a> }
+                @foreach (var st in Enum.GetValues<PublicationStatus>().Where(s => s != c.Status))
+                {
+                    <form asp-action="SetStatus" method="post" data-confirm="Курс күйін «@st.ToDisplay()» етіп өзгерту керек пе?"><input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="status" value="@st" /><button type="submit">→ @st.ToDisplay()</button></form>
+                }
+            </td>
+        </tr>
+    }
+</tbody></table></div>
