@@ -33,6 +33,11 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<AiAnalysis> AiAnalyses => Set<AiAnalysis>();
+    public DbSet<AiConversation> AiConversations => Set<AiConversation>();
+    public DbSet<AiMessage> AiMessages => Set<AiMessage>();
+    public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
+    public DbSet<AiStudyPlan> AiStudyPlans => Set<AiStudyPlan>();
+    public DbSet<AiStudyPlanItem> AiStudyPlanItems => Set<AiStudyPlanItem>();
     public DbSet<AnalyticsEvent> AnalyticsEvents => Set<AnalyticsEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -146,6 +151,35 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AiAnalysis>().HasOne(x => x.TestAttempt).WithMany()
             .HasForeignKey(x => x.TestAttemptId).OnDelete(DeleteBehavior.SetNull);
+
+        // Phase 03: AI. Enum-дар int ретінде; кэш/қайталанудан қорғаныс DB деңгейінде (partial UNIQUE).
+        builder.Entity<Recommendation>().HasOne(x => x.Resource).WithMany()
+            .HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.SetNull);
+        builder.Entity<Recommendation>().HasIndex(x => new { x.UserId, x.Status });
+        builder.Entity<Recommendation>().HasIndex(x => new { x.UserId, x.InputHash });
+        builder.Entity<AiAnalysis>().HasIndex(x => new { x.UserId, x.TestAttemptId });
+        // Бір кэш кілтіне бір белсенді (Pending) немесе дайын (Completed) талдау: параллель сұраныс екінші генерацияны бастай алмайды.
+        builder.Entity<AiAnalysis>().HasIndex(x => new { x.UserId, x.TestAttemptId, x.InputHash }).IsUnique()
+            .HasFilter("\"Status\" IN (0, 1)").HasDatabaseName("UX_AiAnalyses_ActiveCacheKey");
+        builder.Entity<AiConversation>().HasIndex(x => new { x.UserId, x.LastMessageAt });
+        builder.Entity<AiConversation>().HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<AiMessage>().HasIndex(x => new { x.ConversationId, x.CreatedAt });
+        builder.Entity<AiMessage>().HasOne(x => x.Conversation).WithMany(x => x.Messages)
+            .HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<AiUsageLog>().HasIndex(x => new { x.UserId, x.StartedAt });
+        builder.Entity<AiUsageLog>().HasIndex(x => new { x.Status, x.StartedAt });
+        builder.Entity<AiUsageLog>().HasIndex(x => x.StartedAt);
+        builder.Entity<AiUsageLog>().HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<AiStudyPlan>().HasIndex(x => new { x.UserId, x.CourseId, x.IsActive });
+        builder.Entity<AiStudyPlan>().HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<AiStudyPlan>().HasOne(x => x.Course).WithMany()
+            .HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<AiStudyPlanItem>().HasIndex(x => new { x.StudyPlanId, x.Day }).IsUnique();
+        builder.Entity<AiStudyPlanItem>().HasOne(x => x.StudyPlan).WithMany(x => x.Items)
+            .HasForeignKey(x => x.StudyPlanId).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<AnalyticsEvent>().HasIndex(x => x.EventKey).IsUnique();
         builder.Entity<AnalyticsEvent>().HasIndex(x => new { x.UserId, x.OccurredAt });

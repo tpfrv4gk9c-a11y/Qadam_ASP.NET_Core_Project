@@ -26,4 +26,11 @@ public sealed class UserProfile : BaseEntity
     /// Студент "жаңа деңгей" хабарламасын көрген соңғы деңгей (тек UI күйі). Level өзі сақталмайды — XP-ден есептеледі.
     /// </summary>
     public int AcknowledgedLevel { get; set; } = 1;
+
+    /// <summary>AI функцияларына келісім уақыты (null — келісім жоқ). Келісімсіз AI provider-ге ешқандай дерек жіберілмейді.</summary>
+    public DateTime? AiConsentAt { get; set; }
+
+    /// <summary>Келісім берілген privacy notice нұсқасы.</summary>
+    [MaxLength(20)]
+    public string? AiConsentVersion { get; set; }
 }

@@ -22,4 +22,6 @@ public sealed class TeacherDashboardViewModel
     public decimal? AverageTestPercent { get; init; }
     /// <summary>Соңғы 30 күндік аналитика (ITeacherReportService, тек өз курстары).</summary>
     public Qadam.Services.Analytics.TeacherSummaryReport? Analytics { get; init; }
+    /// <summary>Phase 03: оқу қиындықтары — тек DB агрегаты (AI емес, студенттердің AI чаттары қолданылмайды).</summary>
+    public Qadam.Services.Analytics.TeacherDifficulties? Difficulties { get; init; }
 }

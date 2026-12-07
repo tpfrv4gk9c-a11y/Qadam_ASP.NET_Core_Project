@@ -8,7 +8,7 @@ using Qadam.ViewModels.Teacher;
 namespace Qadam.Areas.Teacher.Controllers;
 
 /// <summary>Оқытушының жиынтық есебі: тек өз курстарының деректері.</summary>
-public sealed class DashboardController(ApplicationDbContext db, ITeacherReportService reports) : TeacherControllerBase(db)
+public sealed class DashboardController(ApplicationDbContext db, ITeacherReportService reports, ITeacherDifficultyService difficulties) : TeacherControllerBase(db)
 {
     public async Task<IActionResult> Index()
     {
@@ -25,6 +25,7 @@ public sealed class DashboardController(ApplicationDbContext db, ITeacherReportS
         return View(new TeacherDashboardViewModel
         {
             Analytics = courses.Count == 0 ? null : await reports.GetSummaryAsync(UserId, new ReportFilter()),
+            Difficulties = courses.Count == 0 ? null : await difficulties.GetAsync(UserId),
             Courses = courses,
             Students = await Db.Enrollments.Where(x => x.Course.TeacherId == UserId).Select(x => x.StudentId).Distinct().CountAsync(),
             PendingCount = await pendingQuery.CountAsync(),

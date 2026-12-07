@@ -63,7 +63,16 @@
 Phase 02-ге кірмейді: XP кері алу (әдейі жоқ), Admin-нің XP-ті қолмен өзгертуі, жетістіктерді UI арқылы өңдеу, email/push хабарламалар.
 Толық есеп: [phase-02-report.md](phase-02-report.md).
 
-## Phase 03 — AI (келесі)
-- Нұсқаулық: [phase-03-handoff.md](phase-03-handoff.md).
-- Материал ұсыну (`Recommendation`), тест қателерін талдау (`AiAnalysis`), AI көмекші.
-- Қазіргі `/Home/Assistant` беті — Phase 03 placeholder (жалған чат жоқ). AI provider кілттері тек secret store арқылы берілуі тиіс.
+## Phase 03 — AI & Personalized Learning (іске асты; live Groq UNVERIFIED)
+| Функция | Күйі |
+|---|---|
+| Тест қателерін AI арқылы талдау (міндетті) | ✅ COMPLETE (fake/mock provider-мен тексерілді) |
+| AI материал ұсынысы + «Жүйелік ұсыным» fallback (міндетті) | ✅ COMPLETE (fake/mock provider-мен тексерілді) |
+| AI Tutor (міндетті емес) | ✅ COMPLETE (fake/mock provider-мен тексерілді) |
+| 7 күндік оқу жоспары (міндетті емес) | ✅ COMPLETE (fake/mock provider-мен тексерілді) |
+| Dashboard AI блогы, Teacher «Оқу қиындықтары», Admin AI мониторинг | ✅ COMPLETE |
+| Квота/лимит/журнал, келісім, қауіпсіздік | ✅ COMPLETE |
+| Нақты Groq API-мен тексеріс | ⚠️ UNVERIFIED — кілт жоқ; `dotnet run -- --ai-smoke` дайын |
+
+**Phase 03-ке кірмеді:** streaming жауап, толық UI/UX redesign ([phase-04-handoff.md](phase-04-handoff.md)), Groq-тан басқа provider, санат басқару UI.
+Толық есеп: [phase-03-report.md](phase-03-report.md).

@@ -34,6 +34,48 @@
     <div class="metric"><b>@Model.PassedAttempts / @Model.CompletedAttempts</b><span>Өткен / тапсырған тест</span></div>
 </div>
 
+@if (Model.Ai is { } ai)
+{
+    <section class="panel ai-dashboard" aria-labelledby="ai-dash-title">
+        <div class="section-title"><h2 id="ai-dash-title"><partial name="_Icon" model="@("sparkle")" />AI көмекші</h2><a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Index">Барлық AI функциялары →</a></div>
+        @if (!ai.AiAvailable) { <p class="muted-small">AI қазір конфигурацияланбаған — төменде жүйелік (AI емес) ұсыныстар.</p> }
+        else if (!ai.HasConsent) { <p class="muted-small">AI функцияларын қосу үшін <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Index">келісім беріңіз</a>.</p> }
+        <div class="two-column">
+            <div>
+                @if (ai.Recommendations.Count > 0)
+                {
+                    <h3>AI ұсынған материалдар</h3>
+                    <ul class="resource-links ai-generated">
+                    @foreach (var r in ai.Recommendations)
+                    {
+                        <li><form method="post" asp-area="Student" asp-controller="Ai" asp-action="OpenRecommendation" asp-route-id="@r.Id" class="inline"><button class="link-btn" type="submit"><partial name="_Icon" model="@("book")" />@r.ResourceTitle</button></form> <span class="muted-small">· @r.Purpose.ToDisplay() · @r.Reason</span></li>
+                    }
+                    </ul>
+                }
+                else if (ai.HasEnrollments)
+                {
+                    <partial name="~/Areas/Student/Views/Ai/_SystemRecommendations.cshtml" model="ai.SystemRecommendations" />
+                }
+                @if (ai.HasConsent && ai.AiAvailable && ai.HasEnrollments)
+                {
+                    <form method="post" asp-area="Student" asp-controller="Ai" asp-action="GenerateRecommendations" data-ai-form>
+                        <input type="hidden" name="returnUrl" value="@Url.Action("Index")" />
+                        <button class="btn btn-small" type="submit" data-loading-text="AI таңдап жатыр…">@(ai.Recommendations.Count > 0 ? "AI ұсынысын жаңарту" : "AI ұсынысын алу")</button>
+                    </form>
+                }
+            </div>
+            <div>
+                <h3>Әлсіз тақырыптар</h3>
+                @if (ai.WeakTopics.Count == 0) { <p class="muted-small">Әзірге анықталмады (тест/тапсырма нәтижелерінен есептеледі).</p> }
+                else { <ul>@foreach (var t in ai.WeakTopics) { <li>@t.Title <span class="muted-small">· @t.CourseTitle@(t.AverageTestPercent is { } p ? $" · орташа {p:0.#}%" : "")</span></li> }</ul> }
+                @if (ai.LatestAnalysis is { } la) { <p>Соңғы AI талдауы: <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Analysis" asp-route-id="@la.AttemptId">@la.Test</a></p> }
+                @if (ai.Plan is { } plan) { <p>Оқу жоспары: <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="StudyPlan" asp-route-courseId="@plan.CourseId">@plan.CourseTitle — @plan.CompletedDays/@plan.TrackableDays күн</a></p> }
+                <a class="btn btn-small btn-ghost" asp-area="Student" asp-controller="Tutor" asp-action="Index"><partial name="_Icon" model="@("chat")" />AI Tutor-дан сұрау</a>
+            </div>
+        </div>
+    </section>
+}
+
 <h2>Курстарым</h2>
 @if (Model.Courses.Count == 0)
 {

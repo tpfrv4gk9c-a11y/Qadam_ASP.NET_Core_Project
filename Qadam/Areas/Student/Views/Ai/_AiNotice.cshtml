@@ -1,0 +1,25 @@
+@model (bool HasConsent, bool AiAvailable, string? UnavailableReason, string ReturnUrl)
+@* AI алғышарттары: келісім және конфигурация. Келісімсіз провайдерге ешқандай дерек жіберілмейді. *@
+@if (!Model.AiAvailable)
+{
+    <div class="notice ai-off" role="status"><partial name="_Icon" model="@("lock")" /> <b>AI қазір қолжетімсіз.</b> @Model.UnavailableReason Қалған оқу функциялары қалыпты жұмыс істейді.</div>
+}
+@if (!Model.HasConsent)
+{
+    <section class="panel ai-consent" aria-labelledby="ai-consent-title">
+        <h2 id="ai-consent-title"><partial name="_Icon" model="@("shield")" />AI және деректеріңіз</h2>
+        <p>AI функциялары сыртқы сервис — <b>Groq Cloud</b> арқылы жұмыс істейді. Келісім берсеңіз, тек сіз сұраған функцияға қажетті <b>оқу деректері</b> жіберіледі:</p>
+        <ul>
+            <li>курс, тақырып және материал атаулары, материалдың қысқа үзіндісі;</li>
+            <li>тест сұрақтары, сіздің таңдаған жауабыңыз, дұрыс жауап және оқытушы түсіндірмесі (тек талдау сұрағанда);</li>
+            <li>прогресс пайызы, әлсіз тақырыптар сияқты жалпы көрсеткіштер;</li>
+            <li>AI Tutor-ға өзіңіз жазған хабарламалар.</li>
+        </ul>
+        <p><b>Жіберілмейді:</b> email, аты-жөніңіз, құпиясөз, cookie, IP мекенжайы, басқа студенттердің деректері.</p>
+        <p class="muted-small">Groq ресми құжаттамасы бойынша inference деректері әдепкі бойынша сақталмайды, бірақ ақаулар мен теріс пайдалануды тексеру үшін 30 күнге дейін сақталуы мүмкін; толық сақтамау (zero data retention) — бөлек баптау. AI қателесуі мүмкін; бағаңыз бен XP-ке әсер етпейді. Келісімді кез келген уақытта қайтара аласыз; келісімсіз де барлық оқу функциялары қолжетімді.</p>
+        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="Consent">
+            <input type="hidden" name="grant" value="true" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <button class="btn" type="submit">Түсіндім, келісемін</button>
+        </form>
+    </section>
+}

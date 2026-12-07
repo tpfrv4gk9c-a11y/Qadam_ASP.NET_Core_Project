@@ -1,0 +1,12 @@
+@model string?
+@using Qadam.Services.AI.Validation
+@* Inline сегменттер: барлығы Razor арқылы encode етіледі (HTML құрылмайды). *@
+@foreach (var s in AiInlineText.Split(Model))
+{
+    switch (s.Kind)
+    {
+        case AiInlineKind.Bold: <strong>@s.Text</strong> break;
+        case AiInlineKind.Code: <code class="inline-code">@s.Text</code> break;
+        default: @s.Text break;
+    }
+}

@@ -20,6 +20,25 @@
     </div>
     <partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="analytics.Trend" />
 }
+@if (Model.Difficulties is { Attempts: > 0 } d)
+{
+    <div class="section-title"><h2>Оқу қиындықтары (соңғы @d.Days күн)</h2><span class="muted-small">Тест жауаптарының агрегаты · AI емес · @d.Attempts әрекет</span></div>
+    <div class="two-column">
+        <section class="panel">
+            <h3>Ең көп қате жіберілген тақырыптар</h3>
+            @if (d.Topics.Count == 0) { <p class="muted-small">Қате жауап жоқ.</p> }
+            else { <ul>@foreach (var t in d.Topics) { <li>@t.Topic <span class="muted-small">· @t.Course · қате @t.WrongAnswers/@t.TotalAnswers (@ReportMetrics.Format(t.ErrorRate))</span></li> }</ul> }
+            <h3>Қате саны бойынша әрекеттер</h3>
+            <ul>@foreach (var b in d.Distribution) { <li>@b.Label: <b>@b.Attempts</b></li> }</ul>
+        </section>
+        <section class="panel">
+            <h3>Ең қиын сұрақтар</h3>
+            @if (d.Questions.Count == 0) { <p class="muted-small">Қате жауап жоқ.</p> }
+            else { <ol>@foreach (var q in d.Questions) { <li>@q.Question <span class="muted-small">· @q.Test · қате @q.WrongAnswers/@q.TotalAnswers (@ReportMetrics.Format(q.ErrorRate))</span></li> }</ol> }
+            <p class="muted-small">Қате жиі болса, сұрақ мәтінін немесе дұрыс жауап кілтін тексеріңіз.</p>
+        </section>
+    </div>
+}
 <h2>Бағалауды күтіп тұрған тапсырмалар</h2>
 @if (Model.Pending.Count == 0) { <p class="muted">Бағаланбаған жауап жоқ.</p> }
 else

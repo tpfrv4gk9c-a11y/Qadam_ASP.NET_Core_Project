@@ -38,12 +38,16 @@
                 <a asp-area="Student" asp-controller="Gamification" asp-action="Achievements" aria-current="@Current("Student", "Gamification", "Achievements")"><partial name="_Icon" model="@("trophy")" />Жетістіктер</a>
                 <a asp-area="Student" asp-controller="Gamification" asp-action="History" aria-current="@Current("Student", "Gamification", "History")"><partial name="_Icon" model="@("bolt")" />XP тарихы</a>
                 <a asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard" aria-current="@Current("Student", "Gamification", "Leaderboard")"><partial name="_Icon" model="@("users")" />Рейтинг</a>
+                <a asp-area="Student" asp-controller="Ai" asp-action="Recommendations" aria-current="@Current("Student", "Ai", "Recommendations")"><partial name="_Icon" model="@("sparkle")" />AI ұсыныстар</a>
+                <a asp-area="Student" asp-controller="Tutor" asp-action="Index" aria-current="@Current("Student", "Tutor")"><partial name="_Icon" model="@("chat")" />AI Tutor</a>
+                <a asp-area="Student" asp-controller="Ai" asp-action="StudyPlan" aria-current="@Current("Student", "Ai", "StudyPlan")"><partial name="_Icon" model="@("plan")" />Оқу жоспары</a>
             }
             @if (User.IsInRole("Admin"))
             {
                 <a asp-area="Admin" asp-controller="Users" asp-action="Index" aria-current="@Current("Admin", "Users")"><partial name="_Icon" model="@("users")" />Пайдаланушылар</a>
                 <a asp-area="Admin" asp-controller="Courses" asp-action="Index" aria-current="@Current("Admin", "Courses")"><partial name="_Icon" model="@("book")" />Курстар</a>
                 <a asp-area="Admin" asp-controller="Gamification" asp-action="Index" aria-current="@Current("Admin", "Gamification")"><partial name="_Icon" model="@("shield")" />XP ledger</a>
+                <a asp-area="Admin" asp-controller="Ai" asp-action="Index" aria-current="@Current("Admin", "Ai")"><partial name="_Icon" model="@("sparkle")" />AI мониторинг</a>
             }
             <a asp-area="" asp-controller="Profile" asp-action="Index"><partial name="_Icon" model="@("star")" />Профиль</a>
         </nav>
@@ -59,5 +63,6 @@
     </section>
 </div>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/ai.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body></html>

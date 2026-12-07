@@ -12,6 +12,14 @@ using Qadam.Data.Seed;
 using Qadam.Infrastructure;
 using Qadam.Models.Identity;
 using Qadam.Options;
+using Qadam.Services.AI;
+using Qadam.Services.AI.Context;
+using Qadam.Services.AI.ErrorAnalysis;
+using Qadam.Services.AI.Providers;
+using Qadam.Services.AI.Recommendations;
+using Qadam.Services.AI.StudyPlans;
+using Qadam.Services.AI.Tutor;
+using Qadam.Services.AI.Usage;
 using Qadam.Services.Analytics;
 using Qadam.Services.Gamification;
 using Qadam.Services.Implementations;
@@ -32,6 +40,14 @@ builder.Services.AddOptions<BootstrapOptions>().BindConfiguration(BootstrapOptio
 builder.Services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
 builder.Services.AddOptions<GamificationOptions>().BindConfiguration(GamificationOptions.SectionName).ValidateDataAnnotations()
     .Validate(o => LearningClock.IsValidTimeZone(o.TimeZoneId), "Gamification:TimeZoneId белгісіз уақыт белдеуі.").ValidateOnStart();
+// Phase 03: AI. Кілт тек secret store-дан. Endpoint әрқашан тексеріледі (HTTPS + рұқсат етілген host); Production-да Enabled=true кілтсіз болса — іске қосылмайды.
+var isTesting = builder.Environment.IsEnvironment("Testing");
+var isProduction = builder.Environment.IsProduction();
+builder.Services.AddOptions<AiOptions>().BindConfiguration(AiOptions.SectionName).ValidateDataAnnotations()
+    .Validate(o => o.IsEndpointAllowed(isTesting), "Ai:BaseUrl HTTPS және Ai:AllowedHosts тізіміндегі host болуы керек.")
+    .Validate(o => !(isProduction && o.Enabled && !o.HasApiKey), "Ai:Enabled=true, бірақ Ai:ApiKey берілмеген (user-secrets / Ai__ApiKey / secret manager).")
+    .Validate(o => o.Provider == "Groq", "Ai:Provider: қазір тек 'Groq' қолдау табады.")
+    .ValidateOnStart();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("DefaultConnection конфигурациясы жоқ.");
 var sqlite = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
@@ -88,6 +104,16 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // AI endpoint-тері: пайдаланушы бойынша (кэш сұраныстары да) — abuse қорғанысы. Provider квотасы бөлек, DB-да.
+    options.AddPolicy("ai", context =>
+    {
+        var ai = context.RequestServices.GetRequiredService<IOptions<AiOptions>>().Value;
+        var key = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = ai.EndpointRequestsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+        });
+    });
     options.AddPolicy("auth", context =>
     {
         var security = context.RequestServices.GetRequiredService<IOptions<SecurityOptions>>().Value;
@@ -118,6 +144,23 @@ builder.Services.AddScoped<IGamificationService, GamificationService>();
 builder.Services.AddScoped<IXpReconciliationService, XpReconciliationService>();
 builder.Services.AddScoped<ITeacherReportService, TeacherReportService>();
 builder.Services.AddScoped<IAdminAnalyticsService, AdminAnalyticsService>();
+builder.Services.AddScoped<ITeacherDifficultyService, TeacherDifficultyService>();
+// Phase 03: AI. Provider — typed HttpClient (redirect өшірулі: Authorization басқа host-қа кетпейді; header-лер логта жасырылады).
+builder.Services.AddHttpClient<IAiProvider, GroqAiProvider>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+    .RedactLoggedHeaders(_ => true);
+builder.Services.AddSingleton<AiAvailability>();
+builder.Services.AddSingleton<AiHealthState>();
+builder.Services.AddScoped<IAiUsageService, AiUsageService>();
+builder.Services.AddScoped<IAiConsentService, AiConsentService>();
+builder.Services.AddScoped<ILearningInsightsService, LearningInsightsService>();
+builder.Services.AddScoped<AiContextBuilder>();
+builder.Services.AddScoped<AiExecutor>();
+builder.Services.AddScoped<IAiErrorAnalysisService, AiErrorAnalysisService>();
+builder.Services.AddScoped<IAiRecommendationService, AiRecommendationService>();
+builder.Services.AddScoped<IAiTutorService, AiTutorService>();
+builder.Services.AddScoped<IAiStudyPlanService, AiStudyPlanService>();
+builder.Services.AddScoped<IAiAdminService, AiAdminService>();
 builder.Services.AddScoped<IdentityBootstrapper>();
 builder.Services.AddScoped<DevelopmentSeeder>();
 var app = builder.Build();
@@ -140,6 +183,14 @@ app.UseAuthorization();
 app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapHealthChecks("/health");
+
+if (args.Contains(AiSmokeTest.Argument))
+{
+    // Қолмен live тексеріс: синтетикалық деректер, DB-ға тиіспейді, веб-сервер іске қосылмайды.
+    Console.OutputEncoding = System.Text.Encoding.UTF8; // қазақ әріптері Windows консолінде дұрыс көрінуі үшін
+    Environment.ExitCode = await AiSmokeTest.RunAsync(app.Services, Console.Out);
+    return;
+}
 
 await StartupTasks.RunAsync(app);
 app.Run();

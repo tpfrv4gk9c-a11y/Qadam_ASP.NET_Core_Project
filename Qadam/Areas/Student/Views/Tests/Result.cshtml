@@ -9,6 +9,21 @@
     <a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.Test.CourseId">Курс бетіне</a>
     <a class="btn btn-ghost" asp-action="History">Тест тарихы</a>
 </div>
+@{ var wrong = Model.Answers.Count(x => !x.IsCorrect); }
+<section class="panel ai-cta">
+    @if (wrong == 0)
+    {
+        <p><partial name="_Icon" model="@("medal")" /><b>Қате жауаптар жоқ.</b> AI талдауы қажет емес.</p>
+    }
+    else
+    {
+        <p><partial name="_Icon" model="@("sparkle")" /><b>@wrong қате жауап.</b> AI әр қатені түсіндіріп, қайталауға Qadam материалдарын ұсынады. Бағаңыз өзгермейді.</p>
+        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="Analyze" asp-route-id="@Model.PublicId" data-ai-form>
+            <button class="btn" type="submit" data-loading-text="AI талдап жатыр…">Қателерді AI арқылы талдау</button>
+            <a class="btn btn-ghost" asp-area="Student" asp-controller="Ai" asp-action="Analysis" asp-route-id="@Model.PublicId">Талдау беті</a>
+        </form>
+    }
+</section>
 <h2>Жауаптарды талдау</h2>
 <div class="stack">
     @foreach (var a in Model.Answers)

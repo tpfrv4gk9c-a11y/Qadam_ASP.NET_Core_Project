@@ -5,7 +5,7 @@
 cd Qadam
 dotnet test Qadam.slnx -c Release
 ```
-Соңғы нәтиже (Phase 02-ден кейін, Debug және Release): **110 өтті / 0 құлады / 0 өткізілді**, build: 0 warning, 0 error. Phase 01-дің 63 тесті өзгертілмеген және өтеді.
+Соңғы нәтиже (Phase 03-тен кейін, 2026-12-08, Debug және Release): **170 өтті / 0 құлады / 0 өткізілді**, build: 0 warning, 0 error. Phase 01 (63) және Phase 02 (47) тесттері өзгертілмеген және өтеді; Phase 03 — 60 жаңа тест.
 
 ## Оқшаулау
 - Ешбір тест dev/prod базасына тимейді.
@@ -123,6 +123,10 @@ Phase 01 сценарийі (`run.mjs`) Phase 02 өзгерістерінен к
 | `18`–`21-mobile-dark-*.png` | Mobile 390px dark: dashboard, жетістіктер, рейтинг, есеп |
 | `22-desktop-dark-report-summary.png` | Desktop dark: есептер жиынтығы |
 
+## Phase 03: AI тесттері (60) және E2E
+Толығырақ: [ai-testing.md](ai-testing.md). Қысқаша: `AiProviderTests` (24, mocked HttpMessageHandler), `AiFeatureTests` (24, fake provider + нақты DI/SQLite), `AiSecurityTests` (7), `AiQuotaTests` (4), `AiDisabledTests` (1).
+Браузер E2E `phase03.mjs` — жергілікті mock Groq-compatible серверге қарсы (**нақты AI емес**): 28 қадам, 59/59 тексеріс; Phase 01 (`run.mjs`, 27 қадам) және Phase 02 (`phase02.mjs`, 38/38) регрессиясы өтті. Нақты Groq: `dotnet run -- --ai-smoke` — **UNVERIFIED** (кілт жоқ).
+
 ## Нақты dev базасында қолмен тексеру
 Phase01Hardening migration-ы бар dev базаға қолданылды (алдын ала backup), seed шаблонды мәтіндерді ауыстырды, үш рөлмен кіріп 25+ бет HTTP арқылы ашылды — 500 жоқ, логта `fail:` жоқ.
 Phase02GamificationAnalytics migration-ы да бар dev базаға backup-тан кейін қолданылды (деректер саны сақталды); таза базада `migrate → seed → 17 жетістік sync → reconcile (0)` тексерілді. `dotnet ef migrations has-pending-model-changes` — өзгеріс жоқ.
@@ -130,3 +134,4 @@ Phase02GamificationAnalytics migration-ы да бар dev базаға backup-т
 ## Тексерілмегендер
 - Safari/Firefox, нақты мобильді құрылғылар, screen reader — **UNVERIFIED** (Phase 02-де де тек Chromium/Chrome).
 - Жүктеме (load) тесті — **UNVERIFIED**.
+- Нақты Groq API (сапа, кешігу, нақты токен шығыны, rate limit әрекеті) — **UNVERIFIED** (API кілті жоқ).

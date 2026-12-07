@@ -3,18 +3,20 @@
 > Жұмыс журналы және талаптар бойынша нақты күй. Сессия үзілсе, келесі агент осы файлдан жалғастырады.
 > Статустар: **COMPLETE** · **PARTIAL** · **MISSING** · **MOCK** · **BROKEN** · **UNVERIFIED**
 
-## Журнал (соңғы жаңарту: 2026-12-07)
+## Журнал (соңғы жаңарту: 2026-12-08)
 | Өріс | Мәні |
 |---|---|
-| Қазіргі жұмыс | Phase 01 және Phase 02 аяқталды ([phase-02-report.md](phase-02-report.md)). Келесі: Phase 03 (AI) — [phase-03-handoff.md](phase-03-handoff.md) |
+| Phase 03 (2026-12-08) | Код, UI, тесттер, mock E2E, құжаттама дайын ([phase-03-report.md](phase-03-report.md)). **Жалғыз ашық тармақ: нақты Groq API-мен тексеріс — UNVERIFIED** (осы ортада API кілті жоқ) |
+| Қазіргі жұмыс | Phase 01, 02 аяқталды; Phase 03 — live тексерісті күтуде. Келесі: Phase 04 (UI/UX redesign) — [phase-04-handoff.md](phase-04-handoff.md) |
 | Соңғы build | `dotnet build` Debug және Release → 0 warning, 0 error |
-| Соңғы тест | `dotnet test Qadam.slnx` Debug және Release → **110 passed, 0 failed, 0 skipped** (Phase 01: 63, Phase 02: 47) |
-| Браузер E2E | `phase02.mjs` (таза база) → 35 қадам, 38/38 тексеріс; `run.mjs` (Phase 01, қайта) → 27 қадам; JS/console қатесі және 5xx жоқ |
-| Migration | `InitialCreate`, `Phase01Hardening`, `Phase02GamificationAnalytics`; `has-pending-model-changes` → өзгеріс жоқ; dev DB-ға backup-тан кейін қолданылды |
+| Соңғы тест | `dotnet test` Debug және Release → **170 passed, 0 failed, 0 skipped** (Phase 01: 63, Phase 02: 47, Phase 03: 60) |
+| Браузер E2E | `phase03.mjs` (Testing, mock Groq, таза база) → 28 қадам, 59/59; `phase02.mjs` → 35 қадам, 38/38; `run.mjs` → 27 қадам; JS/console қатесі және 5xx жоқ |
+| Live AI | `dotnet run -- --ai-smoke` → `SKIPPED` (exit 2, кілт жоқ) — **UNVERIFIED**; құрал mock-қа қарсы 6/6 PASS (нақты Groq емес) |
+| Migration | + `Phase03ArtificialIntelligence`; `has-pending-model-changes` → өзгеріс жоқ; dev DB-ға `sqlite3 .backup`-тан кейін қолданылды (3/6/17/36 сақталды) |
 | Тәуелділік аудиті | `dotnet list package --vulnerable --include-transitive` → осал пакет жоқ |
 | `git diff --check` | Таза (тек CRLF ескертулері) |
 | Кедергілер | Жоқ. Commit/push жасалмаған (пайдаланушы талабы бойынша) |
-| Келесі нақты әрекет | Пайдаланушы Phase 02 өзгерістерін қарап, commit жасайды; содан кейін Phase 03 |
+| Келесі нақты әрекет | Groq кілтін user-secrets-ке қойып `dotnet run -- --ai-smoke` іске қосу; нәтиже PASS болса — Phase 03 толық аяқталды. Содан кейін пайдаланушы өзгерістерді қарап, commit жасайды |
 
 ### Аяқталған блоктар (хронология)
 1. Бастапқы тексеру: Git root `Qadam_ASP.NET_Core_Project/`, бір commit `41ea0f6`; Codex өзгерістері uncommitted; dev DB 6/18/36/12/60/6, 1 migration.
@@ -37,11 +39,21 @@
 16. +47 тест (барлығы 110), Phase 02 браузер E2E + 22 скриншот; мобильді grid қатесі табылып түзетілді.
 17. Құжаттама: xp-rules, gamification, analytics, phase-02-report, phase-03-handoff + бар құжаттар жаңартылды.
 
+**Phase 03 (2026-12-08):**
+18. Dev DB backup (`sqlite3 .backup`) → `Phase03ArtificialIntelligence` migration → dev DB-ға қолданылды (integrity ok, деректер сақталды).
+19. `Services/AI`: Groq typed client, `AiOptions`, DB квотасы + usage журналы, контекст құрастыру, prompt v1 + strict JSON Schema, валидатор, executor (+repair), келісім.
+20. Функциялар: қателерді талдау, материал ұсынысы + жүйелік fallback, AI Tutor, 7 күндік жоспар; `TeacherDifficultyService`; Admin AI мониторинг + health check.
+21. UI: Student AI беттері, dashboard AI блогы, тест нәтижесіндегі AI панелі, Teacher «Оқу қиындықтары», Admin AI беті, `/Home/Assistant`, `ai.js`, CSS (light/dark/mobile).
+22. +60 тест (барлығы 170); `--ai-smoke` құралы; mock Groq сервері + `phase03.mjs` (28 қадам) — E2E 6 нақты UI қатесін тапты, түзетілді; Phase 01/02 E2E регрессиясы өтті; 17 скриншот.
+23. Құжаттама: ai-architecture, ai-setup, ai-features, ai-security-privacy, ai-testing, phase-03-report, phase-04-handoff + 7 бар құжат жаңартылды.
+
 ### Өзгертілген / жаңа файлдар (қысқаша)
 - Өзгертілген (tracked): `Program.cs`, `Qadam.csproj`, `README.md`, `Controllers/HomeController.cs`, `Views/Home/{Index,Games,Assistant}.cshtml`, `Views/Shared/_Layout.cshtml`, `Views/_ViewImports.cshtml`, `wwwroot/js/site.js`.
 - Жойылған (tracked): `Views/Home/{Courses,Login,Register}.cshtml` — нақты `Views/Courses`, `Views/Account` беттерімен ауыстырылды; ескі URL-дер 301 redirect.
 - Жаңа: `Areas/**`, `Controllers/{Account,Courses,Profile}Controller.cs`, `Data/**`, `Infrastructure/**`, `Migrations/**`, `Models/**`, `Options/**`, `Services/**`, `ViewModels/**`, `Views/{Account,Courses,Profile}/**`, `Views/Shared/{_AuthLayout,_DashboardLayout,_LessonContent}.cshtml`, `Tests/**`, `docs/**`, `tools/browser-e2e/**`, `wwwroot/css/app.css`, `wwwroot/favicon.svg`, `appsettings*.json`, `global.json`, `.config/dotnet-tools.json`, `.gitignore`, `Qadam.slnx`.
 
+- Phase 03 жаңа: `Models/AI/{AiEnums,AiConversation,AiStudyPlan,AiUsageLog}.cs`, `Options/AiOptions.cs`, `Services/AI/**`, `Services/Analytics/TeacherDifficultyService.cs`, `Infrastructure/AiSmokeTest.cs`, Student `{Ai,Tutor}Controller`, Admin `AiController`, `Areas/Student/Views/{Ai,Tutor}/**`, `Areas/Admin/Views/Ai/**`, `ViewModels/AI/**`, `Views/Shared/{_AiText,_AiInline}.cshtml`, `wwwroot/js/ai.js`, `Migrations/20261207220611_Phase03ArtificialIntelligence*`, `Tests/{AiProviderTests,AiFeatureTests,AiSecurityTests}.cs`, `Tests/Infrastructure/AiTestKit.cs`, `tools/browser-e2e/{mock-groq,phase03}.mjs`, `docs/screenshots/phase-03/**`, 7 жаңа құжат.
+- Phase 03 өзгертілген: `Program.cs`, `Qadam.csproj` (`InternalsVisibleTo`), `appsettings*.json` (`Ai` бөлімі, кілтсіз), `ApplicationDbContext`, `StartupTasks`, `Models/AI/{AiAnalysis,Recommendation}.cs`, `UserProfile`, Student/Teacher `DashboardController` + View-лер, `Tests/Result.cshtml`, `_DashboardLayout`, `_Icon`, `_ViewImports`, `Views/Home/Assistant.cshtml`, `wwwroot/css/app.css`, model snapshot.
 - Phase 02 жаңа: `Services/Gamification/**`, `Services/Analytics/**`, `Options/GamificationOptions.cs`, `Models/Learning/CourseCompletion.cs`, `Migrations/20261207183213_Phase02GamificationAnalytics*`, Student/Admin `GamificationController`, Teacher `ReportsController`, сәйкес View-лер, `ViewComponents/GamificationToastsViewComponent.cs`, `Views/Shared/{_Icon,_LevelCard}.cshtml`, `ViewModels/{Student/GamificationViewModels,Teacher/ReportViewModels}.cs`, `wwwroot/js/charts.js`, `wwwroot/lib/chartjs/**`, 5 тест файлы + `GamificationKit`, `tools/browser-e2e/phase02.mjs`, `docs/screenshots/phase-02/**`.
 
 ## Университет тапсырмасы: "23. AI және ойындандыруы бар әмбебап білім беру платформасы"
@@ -55,15 +67,17 @@
 | Материалдар | COMPLETE | `Areas/Teacher/Controllers/ContentController.cs`, `Areas/Student/Controllers/LearningController.cs`, `LessonContentParser`; `Teacher_ReordersTopicsAndResources...`, `ResourceInDraftTopic...` |
 | Тесттер | COMPLETE | `Services/Implementations/TestService.cs`, `Areas/Teacher/Controllers/TestsController.cs`, `Areas/Student/Controllers/TestsController.cs`; `TestIntegrityTests` (8), `TestServiceTests` (4) |
 | Тапсырмалар | COMPLETE | `Services/Implementations/AssignmentService.cs`, Teacher/Student `AssignmentsController`; `LearningAndAssignmentTests`, `AssignmentEdit_CannotLowerMaxScoreBelowGivenGrade` |
-| AI | MISSING (Phase 03) | Тек схема (`Recommendation`, `AiAnalysis`) және адал placeholder `Views/Home/Assistant.cshtml`; жалған чат жоқ (MOCK емес) |
+| AI | PARTIAL (код + fake/mock тексерілген; live Groq UNVERIFIED) | `Services/AI/**`, Student `AiController`/`TutorController`; `AiFeatureTests` (24), `AiProviderTests` (24), `AiSecurityTests` (7), `AiQuotaTests` (4), `AiDisabledTests` (1), E2E `phase03.mjs`. Live тексерістен кейін → COMPLETE |
 | XP және жетістіктер | COMPLETE | `Services/Gamification/*`, Student `GamificationController`; `GamificationTests` (21), `GamificationConcurrencyTests` (4), E2E |
 | Талдау (analytics) | COMPLETE | `Services/Analytics/*`, Teacher `ReportsController`, Admin dashboard; `AnalyticsReportTests` (9), `Phase02IntegrationTests` |
 
 ### Міндетті AI функциялары
 | Функция | Статус | Ескерту |
 |---|---|---|
-| Оқу материалдарын жеке ұсыну | MISSING (Phase 03) | `Recommendation` кестесі дайын |
-| Тест қателерін талдау | MISSING (Phase 03) | `AiAnalysis` кестесі + `AttemptAnswer` snapshot-тары (сұрақ мәтіні, таңдалған/дұрыс жауап) талдауға дайын |
+| Оқу материалдарын жеке ұсыну | COMPLETE (mock) / live UNVERIFIED | `AiRecommendationService`; `Recommendations_*` (4), E2E 12–14, 21 |
+| Тест қателерін талдау | COMPLETE (mock) / live UNVERIFIED | `AiErrorAnalysisService`; `ErrorAnalysis_*` (9), E2E 5–11 |
+| AI Tutor (міндетті емес) | COMPLETE (mock) / live UNVERIFIED | `AiTutorService`; `Tutor_*` (3), `TutorAnswer_IsHtmlEncoded`, E2E 15–18 |
+| 7 күндік оқу жоспары (міндетті емес) | COMPLETE (mock) / live UNVERIFIED | `AiStudyPlanService`; `StudyPlan_ValidatesDaysMinutesAndIds`, E2E 19 |
 
 ### Ойындандыру талабы (сервер жағында, нақты әрекеттермен байланысты)
 | Талап | Статус | Ескерту |
@@ -89,7 +103,7 @@
 | Студент тіркеледі | COMPLETE (E2E 14–16) |
 | Материалды ашады | COMPLETE (E2E 17–18) |
 | Тест тапсырады | COMPLETE (E2E 19–20) |
-| AI қателерді талдайды | MISSING (Phase 03) |
+| AI қателерді талдайды | PARTIAL — mock provider-мен E2E 8 (скриншот phase-03/03); нақты Groq-пен UNVERIFIED |
 | XP беріледі | COMPLETE (Phase 02 E2E, скриншоттар phase-02/02–05) |
 | Оқытушы dashboard көреді | COMPLETE (E2E 24, скриншот 14) |
 
@@ -137,3 +151,22 @@
 | Апталық мақсаттар | MISSING (міндетті емес) | — |
 
 **BROKEN:** жоқ. **MOCK:** жоқ (барлық XP, жетістік, рейтинг және график нақты DB деректерінен).
+
+## Phase 03 функциялары
+| Функция | Статус | Дәлел |
+|---|---|---|
+| Groq provider (HTTP, Bearer, strict schema, retry, timeout, cancel, parse) | COMPLETE (mocked handler) / live UNVERIFIED | `AiProviderTests` (24) |
+| Квота (минут/күн/токен), параллельдік, endpoint rate limit | COMPLETE | `AiQuotaTests` (4), `ParallelRequests_CallProviderOnce` |
+| Usage журналы, кэш (квотасыз), stale expiry | COMPLETE | `ErrorAnalysis_SecondRequest_IsServedFromCache_WithoutQuota`, `StalePending_IsExpired...` |
+| Келісім (consent) | COMPLETE | `WithoutConsent_NoDataIsSent`, E2E 4–7, 26 |
+| Шығыс валидациясы, hallucination сүзгісі | COMPLETE | `Validator_*` (5), `..._DropsHallucinatedIds...`, E2E (999999) |
+| Қауіпсіз рендеринг (XSS) | COMPLETE | `TutorAnswer_IsHtmlEncoded`, `InlineText_*`, E2E 17 |
+| IDOR / CSRF / рөлдер | COMPLETE | `AiSecurityTests`, E2E 20 |
+| AI өшірулі/кілтсіз деградация | COMPLETE | `AiDisabledTests` |
+| Student dashboard AI блогы (AI шақырмайды) | COMPLETE | `Dashboard_And_AiPages_DoNotCallProvider`, E2E 12 |
+| Teacher «Оқу қиындықтары» (DB агрегаты) | COMPLETE | E2E 22, скриншот phase-03/11 |
+| Admin AI мониторинг + health check | COMPLETE (mock) | `AdminAiPage_ShowsAggregatesWithoutKeyOrContent`, E2E 23 |
+| Нақты Groq smoke test | UNVERIFIED | `--ai-smoke` дайын; кілт жоқ → SKIPPED |
+| Streaming жауап | MISSING (әдейі) | Толық жауап + «Тоқтату» |
+
+**MOCK (тек тестте):** `FakeAiProvider` (xUnit) және `mock-groq.mjs` (E2E) — Development/Production-да ешқашан нақты AI ретінде көрсетілмейді; mock жауаптарында `[MOCK]` белгісі.

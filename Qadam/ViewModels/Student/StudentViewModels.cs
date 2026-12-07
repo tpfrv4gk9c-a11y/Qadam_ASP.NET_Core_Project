@@ -11,6 +11,8 @@ public sealed record PendingAssignment(int Id, string Title, string CourseTitle,
 
 public sealed class StudentDashboardViewModel
 {
+    /// <summary>Phase 03: сақталған AI деректері (dashboard ашылғанда AI шақырылмайды).</summary>
+    public Qadam.ViewModels.AI.DashboardAiViewModel? Ai { get; init; }
     public required IReadOnlyList<StudentCourseProgress> Courses { get; init; }
     public required IReadOnlyList<TestAttempt> RecentAttempts { get; init; }
     public required IReadOnlyList<Submission> RecentSubmissions { get; init; }

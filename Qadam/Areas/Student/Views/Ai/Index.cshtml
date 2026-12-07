@@ -1,0 +1,19 @@
+@model AiHubViewModel
+@{ ViewData["Title"] = "AI көмекші"; }
+<div class="dashboard-heading"><div><span class="eyebrow">PHASE 03 · AI</span><h1>AI көмекші</h1><p class="muted">Оқу деректеріңізге негізделген талдау, ұсыныс және түсіндірме. AI бағаңызды, XP-ті немесе деңгейді өзгертпейді.</p></div></div>
+<partial name="_AiNotice" model="@((Model.HasConsent, Model.AiAvailable, Model.UnavailableReason, Url.Action("Index")!))" />
+<div class="card-grid ai-hub">
+    <a class="panel ai-card" asp-controller="Tests" asp-action="History"><partial name="_Icon" model="@("target")" /><h3>Тест қателерін талдау</h3><p>Тест нәтижесі бетінде «Қателерді AI арқылы талдау» батырмасы.</p></a>
+    <a class="panel ai-card" asp-action="Recommendations"><partial name="_Icon" model="@("compass")" /><h3>Жеке материал ұсыныстары</h3><p>Әлсіз тақырыптар мен прогреске қарай Qadam-дағы нақты сабақтар.</p></a>
+    <a class="panel ai-card" asp-controller="Tutor" asp-action="Index"><partial name="_Icon" model="@("chat")" /><h3>AI Tutor</h3><p>Бағдарламалау сұрақтарына қазақша түсіндірме, код мысалдары.</p></a>
+    <a class="panel ai-card" asp-action="StudyPlan"><partial name="_Icon" model="@("plan")" /><h3>7 күндік оқу жоспары</h3><p>Курс пен күндік уақытыңызға қарай жоспар.</p></a>
+</div>
+<section class="panel">
+    <h2>Лимиттер</h2>
+    <p>Бүгін: <b>@Model.Quota.UsedToday / @Model.Quota.DailyLimit</b> AI сұраныс (қалғаны @Model.Quota.RemainingToday) · минутына ең көбі @Model.Quota.PerMinuteLimit. Бұрын дайын болған нәтижені қайта ашу лимитті жұмсамайды.</p>
+    <p class="muted-small">Provider: @Model.Provider · модель: <code>@Model.Model</code></p>
+    @if (Model.HasConsent)
+    {
+        <form method="post" asp-action="Consent" class="inline-form"><input type="hidden" name="grant" value="false" /><button class="btn btn-small btn-ghost" type="submit">AI келісімін қайтару</button></form>
+    }
+</section>

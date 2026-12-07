@@ -1,0 +1,47 @@
+@model AiAdminSummary
+@{ ViewData["Title"] = "AI мониторинг"; }
+<div class="dashboard-heading"><div><span class="eyebrow">ADMIN</span><h1>AI мониторинг</h1><p class="muted-small">Тек агрегат статистика. Студенттердің хабарламалары, талдау мәтіндері және API кілті мұнда көрсетілмейді.</p></div><a class="btn btn-ghost" asp-controller="Dashboard" asp-action="Index">Тақтаға оралу</a></div>
+<section class="panel">
+    <h2>Конфигурация</h2>
+    <p>Күйі: <span class="status-badge @(Model.Available ? "ok" : "alt")">@(Model.Available ? "Қосулы" : Model.Enabled ? "Қосулы, бірақ қолжетімсіз" : "Өшірулі")</span>
+       · Provider: <b>@Model.Provider</b> · Модель: <b>@Model.Model</b> · API кілті: <b>@(Model.Available ? "бапталған (мәні көрсетілмейді)" : "—")</b></p>
+    @if (!Model.Available && Model.UnavailableReason is { } reason) { <p class="muted-small">@reason</p> }
+    <form method="post" asp-action="Check" data-ai-form>
+        <button class="btn btn-small" type="submit" data-loading-text="Тексерілуде…" disabled="@(!Model.Available)">Provider байланысын тексеру</button>
+        <span class="muted-small">Бір шағын сұраныс жібереді және квотаға есептеледі.</span>
+    </form>
+    @if (Model.Health is { } h)
+    {
+        <p class="muted-small">Соңғы тексеріс: @h.CheckedAt.ToString("dd.MM.yyyy HH:mm") UTC · @(h.Ok ? "сәтті" : "сәтсіз: " + h.Category.ToDisplay()) · @h.LatencyMs мс</p>
+    }
+    else { <p class="muted-small">Осы сервер іске қосылғаннан бері тексеріс жасалмаған.</p> }
+</section>
+<div class="metric-grid">
+    <div class="metric"><b>@Model.Total</b><span>Provider сұраныстары (барлығы)</span><small>Бүгін: @Model.Today</small></div>
+    <div class="metric"><b>@Model.Succeeded</b><span>Сәтті</span><small>Сәтсіз: @Model.Failed · Күтуде: @Model.Pending</small></div>
+    <div class="metric"><b>@Model.CacheHits</b><span>Кэштен (AI шақырылмаған)</span></div>
+    <div class="metric"><b>@Model.KnownTokens</b><span>Токен (provider хабарлаған)</span><small>Токені белгісіз сұраныс: @Model.UnknownTokenRequests</small></div>
+    <div class="metric"><b>@(Model.AverageDurationMs?.ToString("0") ?? "—")</b><span>Орташа ұзақтық, мс</span></div>
+</div>
+<div class="two-column">
+    <section>
+        <h2>Функция бойынша</h2>
+        @if (Model.ByFeature.Count == 0) { <p class="muted">Әзірге AI сұранысы жоқ.</p> }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>Функция</th><th>Жазба</th><th>Сәтсіз</th><th>Кэш</th></tr></thead><tbody>
+                @foreach (var f in Model.ByFeature) { <tr><td>@f.Feature.ToDisplay()</td><td>@f.Total</td><td>@f.Failed</td><td>@f.CacheHits</td></tr> }
+            </tbody></table></div>
+        }
+    </section>
+    <section>
+        <h2>Соңғы қателер</h2>
+        @if (Model.RecentErrors.Count == 0) { <p class="muted">Қате тіркелмеген.</p> }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>Уақыт (UTC)</th><th>Функция</th><th>Санат</th></tr></thead><tbody>
+                @foreach (var e in Model.RecentErrors) { <tr><td>@e.At.ToString("dd.MM HH:mm")</td><td>@e.Feature.ToDisplay()</td><td>@e.Category.ToDisplay()</td></tr> }
+            </tbody></table></div>
+        }
+    </section>
+</div>

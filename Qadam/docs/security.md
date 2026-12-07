@@ -42,6 +42,7 @@
 - Source code және `appsettings*.json` ішінде құпиясөз/API key жоқ. Admin/demo құпиясөздері тек user-secrets немесе environment variables арқылы.
 - `.gitignore`: `*.db`, `*.db-shm`, `*.db-wal`, `.env`, `bin/`, `obj/`.
 - Тесттердегі құпиясөздер тек оқшауланған уақытша тест базасына арналған.
+- Phase 03: `Ai:ApiKey` тек user-secrets / `Ai__ApiKey` / secret manager; `appsettings.json`-да бос. Тест кілті (`test-only-not-a-real-key`) тек тест конфигурациясында және ешқашан нақты API-ға жіберілмейді.
 
 ## Деректер базасының қауіпсіздігі
 - Барлық сұраныс EF Core LINQ арқылы — параметрленген SQL; жобада raw SQL тек migration backfill-де (тұрақты мәтін, пайдаланушы енгізбейді).
@@ -61,8 +62,16 @@
 - **SQLite busy:** құлып қатесі (SQLite 5/6) 500 емес, 503 + `Retry-After` беті.
 - **Графиктер:** Chart.js жергілікті файл (CDN жоқ), деректер `data-chart` атрибутында (Razor attribute-encode), inline script жоқ — CSP өзгерген жоқ. Иконкалар whitelist арқылы, DB мәні HTML ретінде рендерленбейді.
 
+## Phase 03: AI
+Толық қауіп моделі: [ai-security-privacy.md](ai-security-privacy.md). Қысқаша:
+- Кілт тек серверде; endpoint тек HTTPS + `api.groq.com` (loopback тек `Testing` + айқын флаг); redirect өшірулі; логта header-лер редакцияланады.
+- Келісімсіз AI-ға дерек жіберілмейді; аты-жөні, email, ID, құпиясөз жіберілмейді.
+- Иелік тексерісі (бөтен → 404), CSRF, рөлдер, rate limit `ai` + DB квотасы, параллельдік шегі.
+- AI шығысы: strict JSON Schema + серверлік валидация, ID тек сервер жиынынан, URL-ді сервер құрады, мәтін Razor encode (`_AiText`, `_AiInline`).
+- AI-да құралдар жоқ: SQL, файл, команда орындай алмайды; бағаны/XP-ті өзгертпейді.
+
 ## Тәуелділіктер
-`dotnet list package --vulnerable --include-transitive` (2026-12-07, Phase 02-ден кейін қайта): **осал пакет жоқ** (Qadam және Qadam.Tests). Chart.js 4.6.3 — MIT, `wwwroot/lib/chartjs/LICENSE.md`.
+`dotnet list package --vulnerable --include-transitive` (2026-12-08, Phase 03-тен кейін қайта): **осал пакет жоқ** (Qadam және Qadam.Tests). Chart.js 4.6.3 — MIT, `wwwroot/lib/chartjs/LICENSE.md`.
 
 ## Белгілі шектеулер / келесі қадамдар
 - Email растау және құпиясөзді қалпына келтіру (email жіберу сервисі) Phase 01 аясынан тыс.

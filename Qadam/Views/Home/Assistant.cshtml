@@ -1,2 +1,16 @@
-@{ ViewData["Title"] = "AI модулі"; }
-<section class="page-hero container"><div class="eyebrow">PHASE 03</div><h1>AI функциялары <span>дайындалуда.</span></h1><p>Материалдарды жеке ұсыну және тест қателерін талдау Phase 03 кезеңінде іске асырылады. Деректер базасында Recommendation және AiAnalysis кестелері дайын, бірақ AI provider әлі қосылмаған, сондықтан жалған чат көрсетілмейді.</p><a class="btn" asp-controller="Courses" asp-action="Index">Курстарға өту</a></section>
+@{ ViewData["Title"] = "AI көмекші"; }
+<section class="page-hero container"><div class="eyebrow">AI · QADAM</div><h1>Жеке AI көмекші <span>оқу деректеріңізге сүйенеді.</span></h1>
+<p>Тест қателерін түсіндіру, Qadam-дағы нақты сабақтарды ұсыну, бағдарламалау бойынша AI Tutor және 7 күндік оқу жоспары. AI тек сіздің келісіміңізбен іске қосылады, бағаңызды немесе XP-ті өзгертпейді және қателесуі мүмкін.</p>
+@if (User.IsInRole("Student"))
+{
+    <a class="btn" asp-area="Student" asp-controller="Ai" asp-action="Index">AI көмекшіні ашу</a> <a class="btn btn-ghost" asp-area="Student" asp-controller="Tutor" asp-action="Index">AI Tutor</a>
+}
+else if (User.Identity?.IsAuthenticated == true)
+{
+    <p class="muted">AI функциялары студент аккаунтына арналған.</p>
+}
+else
+{
+    <a class="btn" asp-controller="Account" asp-action="Register">Тіркелу</a> <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">Кіру</a>
+}
+</section>

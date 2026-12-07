@@ -49,6 +49,8 @@ Environment variables арқылы да беруге болады: `Bootstrap__A
 | `Gamification:LeaderboardPageSize` | 20 | Рейтинг жолдары |
 | `Gamification:ReconcileOnStartup` | `false` (Dev: `true`) | Іске қосылғанда XP reconciliation |
 
+| `Ai:*` | `Enabled=false` (Dev: `true`), `Model=openai/gpt-oss-120b` | AI функциялары; кілт тек `dotnet user-secrets set "Ai:ApiKey" ...` немесе `Ai__ApiKey`. Толық кесте: [ai-setup.md](ai-setup.md) |
+
 Барлық `Security` және `Gamification` мәндері `[Range]`/`[Required]` арқылы валидацияланады (`ValidateOnStart`).
 
 ## Production бойынша ескертпелер
@@ -59,6 +61,7 @@ Environment variables арқылы да беруге болады: `Bootstrap__A
 - Production-да `Gamification:ReconcileOnStartup` өшірулі қалсын; backfill-ді рұқсатпен және backup-тан кейін Admin → «XP ledger» бетінен (алдымен preview) орындаңыз.
 - Admin құпиясөзін тек secret store / environment variable арқылы беріңіз. Бірінші кіруден кейін оны профильде өзгертіңіз.
 - SQLite бір серверлік орнатуға жарайды. Бірнеше инстанс қажет болса, SQL Server/PostgreSQL провайдеріне көшу керек (`decimal` агрегациясы сол кезде SQL-ге қайта көшіріледі).
+- Phase 03: `Ai:Enabled=true` болса Production-да `Ai:ApiKey` міндетті (әйтпесе қосымша іске қосылмайды). `Phase03ArtificialIntelligence` migration-ы да кестені қайта құрады — алдымен backup.
 - DataProtection кілттері әдепкі бойынша пайдаланушы профилінде сақталады; бірнеше сервер/контейнер үшін ортақ кілт қоймасын баптаңыз.
 
 ## Тексеру командалары
@@ -67,4 +70,5 @@ dotnet build Qadam.slnx -c Release
 dotnet test  Qadam.slnx -c Release
 dotnet list Qadam.slnx package --vulnerable --include-transitive
 dotnet ef migrations has-pending-model-changes
+dotnet run -- --ai-smoke        # нақты AI provider тексерісі (кілт қажет)
 ```

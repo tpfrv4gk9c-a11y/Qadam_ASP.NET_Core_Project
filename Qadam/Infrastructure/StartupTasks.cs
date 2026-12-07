@@ -42,6 +42,10 @@ public static class StartupTasks
         if (app.Environment.IsDevelopment())
             await services.GetRequiredService<DevelopmentSeeder>().SeedAsync();
 
+        // Phase 03: процесс қайта іске қосылды — орындалып жатқан AI сұранысы жоқ, сондықтан Pending резервтер/талдаулар Expired.
+        var expired = await services.GetRequiredService<Qadam.Services.AI.Usage.IAiUsageService>().ExpireStaleAsync(all: true);
+        if (expired > 0) logger.LogInformation("AI: {Count} аяқталмаған сұраныс Expired деп белгіленді.", expired);
+
         if (services.GetRequiredService<IOptions<GamificationOptions>>().Value.ReconcileOnStartup)
         {
             var report = await services.GetRequiredService<IXpReconciliationService>().ReconcileAsync();

@@ -64,7 +64,7 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 | `Assessment` | `Test`, `Question`, `AnswerOption`, `TestAttempt` (+ snapshot), `AttemptAnswer`, `Assignment`, `Submission` |
 | `Analytics` | `AnalyticsEvent` |
 | `Gamification` (Phase 02) | `XpEvent` (immutable ledger), `Achievement` (каталог), `UserAchievement`; `Learning/CourseCompletion` |
-| `AI` (Phase 03) | `Recommendation`, `AiAnalysis` |
+| `AI` (Phase 03) | `Recommendation`, `AiAnalysis`, `AiConversation`, `AiMessage`, `AiStudyPlan`, `AiStudyPlanItem`, `AiUsageLog`, `AiEnums` |
 | `Common` | `BaseEntity` (`Id`, `CreatedAt`, `UpdatedAt`), enum-дар (`[Display]` қазақша атаулары), `EnumExtensions.ToDisplay()` |
 
 ## ViewModels (`ViewModels/`)
@@ -84,6 +84,10 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 | `TimeProvider.System`, `LearningClock` | Singleton |
 | `IXpLedger`, `IStreakService`, `IAchievementService`, `ILeaderboardService`, `IGamificationService`, `IXpReconciliationService`, `ITeacherReportService`, `IAdminAnalyticsService` | Scoped |
 | `GamificationOptions` (`ValidateDataAnnotations` + уақыт белдеуі тексерісі + `ValidateOnStart`) | `IOptions<T>` |
+| Phase 03: `AddHttpClient<IAiProvider, GroqAiProvider>` (redirect өшірулі, header-лер логта редакцияланады, `Timeout=Infinite` + CTS бюджеті) | Typed client (transient) |
+| Phase 03: `AiAvailability`, `AiHealthState` | Singleton |
+| Phase 03: `IAiUsageService`, `IAiConsentService`, `LearningInsightsService`, `AiContextBuilder`, `AiExecutor`, `IAiErrorAnalysisService`, `IAiRecommendationService`, `IAiTutorService`, `IAiStudyPlanService`, `IAiAdminService`, `ITeacherDifficultyService` | Scoped |
+| Phase 03: `AiOptions` (`ValidateDataAnnotations` + endpoint/кілт/provider тексерісі + `ValidateOnStart`); rate limiter саясаты `ai` | `IOptions<T>` |
 | `IdentityBootstrapper`, `DevelopmentSeeder` | Scoped (startup кезінде scope ішінде) |
 | `BusinessExceptionFilter` | MVC global filter |
 | Options: `SecurityOptions` (`ValidateDataAnnotations` + `ValidateOnStart`), `SeedOptions`, `BootstrapOptions`, `DatabaseOptions` | `IOptions<T>` |
@@ -113,6 +117,7 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 - **SQLite busy.** `BusinessExceptionFilter` SQLite 5/6 қатесін 503 + `Retry-After` беті ретінде қайтарады (500 емес).
 - **Графиктер.** Chart.js жергілікті; деректер `data-chart` JSON атрибутында, inline script жоқ (CSP `script-src 'self'`).
 
-## Phase 03 үшін дайындық
-- `Recommendation`, `AiAnalysis` кестелері схемада бар, UI/логика жоқ. XP ledger, attempt snapshot-тары және белсенділік есептері AI ұсыныстарына кіріс бола алады.
-- Толығырақ: [phase-03-handoff.md](phase-03-handoff.md).
+## Phase 03: AI қабаты
+- `Services/AI/*`: provider (Groq, typed HttpClient), квота/журнал (DB), контекст құрастыру, нұсқаланған prompt + strict JSON Schema, шығыс валидациясы, 4 функция (қателерді талдау, материал ұсыну, Tutor, 7 күндік жоспар).
+- Негізгі қағидалар: AI бағаны/XP-ті өзгертпейді; provider шақыруы транзакциядан тыс; ID/URL тек серверден; AI мәтіні encode етіледі; dashboard ашылғанда AI шақырылмайды.
+- Толығырақ: [ai-architecture.md](ai-architecture.md), [ai-features.md](ai-features.md), [ai-security-privacy.md](ai-security-privacy.md). Келесі кезең: [phase-04-handoff.md](phase-04-handoff.md).
