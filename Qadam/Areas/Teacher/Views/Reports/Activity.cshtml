@@ -1,0 +1,41 @@
+@model ReportPage<StudentActivityReport>
+@{ ViewData["Title"] = "Есептер — белсенділік"; var r = Model.Report; string[] days = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"]; }
+<partial name="_ReportHeader" model="Model" />
+@if (Model.Scope.Courses.Count > 0)
+{
+    <div class="metric-grid">
+        <div class="metric"><b>@r.EnrolledStudents</b><span>Тіркелген студент</span></div>
+        <div class="metric"><b>@r.ActiveStudents</b><span>Кезеңде белсенді</span><small>@ReportMetrics.Format(r.ActiveRate)</small></div>
+        <div class="metric"><b>@r.TotalActions</b><span>Оқу әрекеттері</span></div>
+    </div>
+    <partial name="_Chart" model="r.Trend" />
+    <h2>Белсенділік картасы</h2>
+    <div class="heatmap" role="img" aria-label="Күндер бойынша оқу әрекеттерінің картасы, @r.From.ToString("dd.MM.yyyy") – @r.To.ToString("dd.MM.yyyy")">
+        <div class="hm-labels" aria-hidden="true">@foreach (var d in days) { <span>@d</span> }</div>
+        @foreach (var week in r.Heatmap)
+        {
+            <div class="hm-col">
+                @foreach (var cell in week)
+                {
+                    if (cell is null) { <i class="empty"></i> }
+                    else { <i class="l@(cell.Level)" title="@cell.Date.ToString("dd.MM.yyyy"): @cell.Actions әрекет"></i> }
+                }
+            </div>
+        }
+    </div>
+    <div class="heatmap-legend" aria-hidden="true">Аз <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> Көп · уақыт белдеуі: @r.TimeZone</div>
+    @if (r.Rows.Items.Count == 0)
+    {
+        <div class="empty-state"><p>Сүзгі бойынша студент табылмады.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Студент</th><th>Әрекет</th><th>Материал</th><th>Тест</th><th>Тапсырма</th><th>Белсенді күн</th><th>Соңғы белсенділік</th><th>Статус</th></tr></thead>
+            <tbody>@foreach (var s in r.Rows.Items) { <tr><td>@s.StudentName</td><td>@s.Actions</td><td>@s.Materials</td><td>@s.Tests</td><td>@s.Assignments</td><td>@s.ActiveDays</td><td>@(s.LastActivityAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td><td><span class="status-badge">@(s.IsActive ? "Белсенді" : "Белсенді емес")</span></td></tr> }</tbody>
+        </table></div>
+        <partial name="_Pager" model="(Model.Filter, Model.Action, r.Rows.Page, r.Rows.PageCount, r.Rows.Total)" />
+    }
+    <p class="muted-small">Белсенді студент — таңдалған кезеңде кемінде бір оқу әрекеті (материал аяқтау, тест жіберу, тапсырма жіберу) бар студент.</p>
+}
+@section Scripts { <partial name="_Scripts" /> }

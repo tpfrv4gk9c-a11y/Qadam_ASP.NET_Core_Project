@@ -43,12 +43,27 @@
 - Сертификаттар, төлем, форум/чат, хабарландырулар.
 - Multiple-choice (бірнеше дұрыс жауап), ашық жауапты және код тапсыратын (auto-graded) тест сұрақтары.
 
-## Phase 02 — Gamification & Analytics (келесі)
-- XP ережелері (`XpEvent`, `EventKey` арқылы idempotent), level, achievements (`Achievement`/`UserAchievement` — анықтамалық seed-те бар), streak, leaderboard.
-- Аналитика: `AnalyticsEvent` оқиғаларынан курс/студент/тест бойынша есептер.
-- Қазіргі `/Home/Games` беті — Phase 02 placeholder (жалған XP жоқ).
-- Толық нұсқаулық: [phase-02-handoff.md](phase-02-handoff.md).
+## Phase 02 — Gamification & Analytics (аяқталды)
+| Блок | Күйі | Құрамы / дәлел |
+|---|---|---|
+| XP ledger | ✅ COMPLETE | 4 ереже (10/30/40/50, бапталады), бір рет, бір транзакцияда, immutable, екі UNIQUE — [xp-rules.md](xp-rules.md) |
+| Concurrency | ✅ COMPLETE | `GamificationConcurrencyTests` (4); SQLite busy → 503 |
+| Backfill / reconciliation | ✅ COMPLETE | idempotent, бастапқы уақыт, уақыты белгісіз курс аяқтауы ойдан шығарылмайды |
+| Деңгей | ✅ COMPLETE | `1 + floor(XP/100)`, level-up хабарламасы бір рет |
+| 17 жетістік | ✅ COMPLETE | каталог sync, нақты метрикалар, хабарламалар бір рет |
+| Streak | ✅ COMPLETE | `TimeProvider` + `TimeZoneId` |
+| Рейтинг | ✅ COMPLETE | барлық уақыт / апта / курс, opt-in, email жоқ |
+| Курс аяқталуы | ✅ COMPLETE | `CourseCompletions`, тек міндетті жарияланған материалдар |
+| Student беттері | ✅ COMPLETE | dashboard, жетістіктер, XP тарихы, рейтинг, профиль |
+| Teacher есептері | ✅ COMPLETE | 5 есеп, сүзгілер, графиктер + кестелік балама, CSV, оқшаулау — [analytics.md](analytics.md) |
+| Admin | ✅ COMPLETE | аналитика + read-only ledger тұтастығы |
+| Тесттер / E2E | ✅ COMPLETE | 110/110; Phase 02 E2E 38/38 |
+| Апталық мақсаттар (міндетті емес) | ⛔ NOT DONE | әдейі қалдырылды — [phase-03-handoff.md](phase-03-handoff.md) |
 
-## Phase 03 — AI
+Phase 02-ге кірмейді: XP кері алу (әдейі жоқ), Admin-нің XP-ті қолмен өзгертуі, жетістіктерді UI арқылы өңдеу, email/push хабарламалар.
+Толық есеп: [phase-02-report.md](phase-02-report.md).
+
+## Phase 03 — AI (келесі)
+- Нұсқаулық: [phase-03-handoff.md](phase-03-handoff.md).
 - Материал ұсыну (`Recommendation`), тест қателерін талдау (`AiAnalysis`), AI көмекші.
 - Қазіргі `/Home/Assistant` беті — Phase 03 placeholder (жалған чат жоқ). AI provider кілттері тек secret store арқылы берілуі тиіс.

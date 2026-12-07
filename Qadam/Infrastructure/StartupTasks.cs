@@ -4,6 +4,7 @@ using Qadam.Data;
 using Qadam.Data.Identity;
 using Qadam.Data.Seed;
 using Qadam.Options;
+using Qadam.Services.Gamification;
 
 namespace Qadam.Infrastructure;
 
@@ -11,7 +12,9 @@ namespace Qadam.Infrastructure;
 /// Іске қосылу кезіндегі DB әрекеттері:
 /// 1) ApplyMigrationsOnStartup=true болса migration қолдану (Development әдепкі);
 /// 2) барлық ортада рөлдер мен (конфигурацияланса) Admin bootstrap;
-/// 3) тек Development-та демо seed.
+/// 3) барлық ортада жетістіктер анықтамалығын синхрондау (idempotent upsert);
+/// 4) тек Development-та демо seed;
+/// 5) Gamification:ReconcileOnStartup=true болса XP reconciliation (әдепкі өшірулі; production-да рұқсатсыз қоспаңыз).
 /// </summary>
 public static class StartupTasks
 {
@@ -34,7 +37,16 @@ public static class StartupTasks
         }
 
         await services.GetRequiredService<IdentityBootstrapper>().RunAsync();
+        var synced = await AchievementCatalog.SyncAsync(db);
+        if (synced > 0) logger.LogInformation("Жетістіктер анықтамалығы жаңартылды: {Count} өзгеріс.", synced);
         if (app.Environment.IsDevelopment())
             await services.GetRequiredService<DevelopmentSeeder>().SeedAsync();
+
+        if (services.GetRequiredService<IOptions<GamificationOptions>>().Value.ReconcileOnStartup)
+        {
+            var report = await services.GetRequiredService<IXpReconciliationService>().ReconcileAsync();
+            logger.LogInformation("Startup XP reconciliation: {Missing} жетіспеген жазба қосылды, {Skipped} курс аяқтау уақыты белгісіз болғандықтан өткізілді.",
+                report.TotalMissing, report.SkippedCourseCompletionsUnknownTime);
+        }
     }
 }

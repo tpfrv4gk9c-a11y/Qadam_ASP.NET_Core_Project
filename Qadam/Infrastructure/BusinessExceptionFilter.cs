@@ -14,6 +14,18 @@ public sealed class BusinessExceptionFilter(ITempDataDictionaryFactory tempDataF
 {
     public void OnException(ExceptionContext context)
     {
+        if (IsDatabaseBusy(context.Exception))
+        {
+            // SQLite бос емес (SQLITE_BUSY/LOCKED) — busy timeout-тан кейін де құлып босамаса, 500 емес, 503 + қайталау кеңесі.
+            logger.LogWarning("Деректер базасы бос емес: {Path}", context.HttpContext.Request.Path);
+            var busyData = tempDataFactory.GetTempData(context.HttpContext);
+            busyData["Error"] = "Сервер қазір бос емес. Бірнеше секундтан кейін қайталап көріңіз — әрекетіңіз екі рет есептелмейді.";
+            context.HttpContext.Response.Headers.RetryAfter = "2";
+            context.Result = new ViewResult { ViewName = "~/Views/Home/BusinessError.cshtml", StatusCode = StatusCodes.Status503ServiceUnavailable, TempData = busyData };
+            context.ExceptionHandled = true;
+            return;
+        }
+
         switch (context.Exception)
         {
             case UnauthorizedAccessException ex:
@@ -33,5 +45,12 @@ public sealed class BusinessExceptionFilter(ITempDataDictionaryFactory tempDataF
                 context.ExceptionHandled = true;
                 break;
         }
+    }
+
+    public static bool IsDatabaseBusy(Exception exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+            if (e is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 5 or 6 }) return true;
+        return false;
     }
 }

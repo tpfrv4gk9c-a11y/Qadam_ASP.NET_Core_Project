@@ -1,0 +1,73 @@
+@model ReportPage
+@{
+    var f = Model.Filter;
+    var csv = f.ToRouteValues(); csv.Remove("Page"); csv["format"] = "csv";
+    (string Action, string Label, string Icon)[] nav =
+    [
+        ("Index", "Жиынтық", "chart"), ("Progress", "Курс прогресі", "graduation"), ("Tests", "Тест нәтижелері", "check"),
+        ("Activity", "Белсенділік", "calendar"), ("Xp", "XP және жетістіктер", "bolt")
+    ];
+}
+<div class="dashboard-heading">
+    <div><span class="eyebrow">ANALYTICS</span><h1>@Model.Title</h1><p class="muted-small">@Model.Description</p></div>
+    @if (Model.CsvAvailable && Model.Scope.Courses.Count > 0)
+    {
+        <a class="btn btn-ghost" asp-action="@Model.Action" asp-all-route-data="csv" download><partial name="_Icon" model="@("download")" /> CSV жүктеу</a>
+    }
+</div>
+<nav class="report-nav" aria-label="Есептер">
+    @foreach (var n in nav)
+    {
+        <a asp-action="@n.Action" asp-route-CourseId="@f.CourseId" aria-current="@(n.Action == Model.Action ? "page" : null)"><partial name="_Icon" model="n.Icon" />@n.Label</a>
+    }
+</nav>
+@foreach (var w in Model.Scope.Warnings) { <div class="notice error" role="alert">@w</div> }
+@if (Model.Scope.Courses.Count == 0)
+{
+    <div class="empty-state"><p>Сізде әзірге курс жоқ. Есептер курс құрып, студенттер тіркелгеннен кейін пайда болады.</p><a class="btn" asp-controller="Courses" asp-action="Create">Курс құру</a></div>
+}
+else
+{
+    <div class="filter-panel">
+        <form method="get" asp-action="@Model.Action" aria-label="Есеп сүзгілері">
+            <label>Курс
+                <select name="CourseId"><option value="">Барлық курстарым</option>@foreach (var c in Model.Scope.Courses) { <option value="@c.Value" selected="@(c.Value == f.CourseId?.ToString())">@c.Label</option> }</select>
+            </label>
+            @if (Model.ShowTestFilter)
+            {
+                <label>Тест
+                    <select name="TestId"><option value="">Барлық тест</option>@foreach (var t in Model.Scope.Tests) { <option value="@t.Value" selected="@(t.Value == f.TestId?.ToString())">@t.Label</option> }</select>
+                </label>
+            }
+            @if (Model.ShowStudentFilter)
+            {
+                <label>Студент
+                    <select name="StudentId"><option value="">Барлық студент</option>@foreach (var s in Model.Scope.Students) { <option value="@s.Value" selected="@(s.Value == f.StudentId)">@s.Label</option> }</select>
+                </label>
+            }
+            <label>Басталуы <input type="date" name="From" value="@f.From?.ToString("yyyy-MM-dd")" /></label>
+            <label>Аяқталуы <input type="date" name="To" value="@f.To?.ToString("yyyy-MM-dd")" /></label>
+            @if (Model.Statuses.Count > 0)
+            {
+                <label>Статус
+                    <select name="Status"><option value="">Барлығы</option>@foreach (var (v, l) in Model.Statuses) { <option value="@v" selected="@(v == f.Status)">@l</option> }</select>
+                </label>
+            }
+            @if (Model.ShowSearch)
+            {
+                <label>Іздеу <input type="search" name="Search" value="@f.Search" maxlength="100" placeholder="Студент немесе атау" /></label>
+            }
+            @if (Model.Sorts.Count > 0)
+            {
+                <label>Сұрыптау
+                    <select name="Sort">@foreach (var (v, l) in Model.Sorts) { <option value="@v" selected="@(v == f.Sort)">@l</option> }</select>
+                </label>
+            }
+            <div class="filter-actions">
+                <button class="btn btn-small" type="submit">Қолдану</button>
+                @if (f.HasAny) { <a class="btn btn-small btn-ghost" asp-action="@Model.Action">Сүзгіні тазалау</a> }
+            </div>
+        </form>
+    </div>
+    <p class="muted-small">@Model.DateNote @(Model.PeriodLabel is null ? "" : $"Кезең: {Model.PeriodLabel}.") CSV: ағымдағы сүзгілермен, ең көбі @CsvExport.MaxRows жол.</p>
+}

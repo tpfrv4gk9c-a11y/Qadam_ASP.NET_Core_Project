@@ -9,6 +9,17 @@
     <div class="metric"><b>@Model.PendingCount</b><span>Бағалауды күтеді</span></div>
     <div class="metric"><b>@(Model.AverageTestPercent?.ToString("0.#") ?? "—")@(Model.AverageTestPercent.HasValue ? "%" : "")</b><span>Тесттердің орташа нәтижесі</span></div>
 </div>
+@if (Model.Analytics is { } analytics)
+{
+    <div class="section-title"><h2>Соңғы 30 күн</h2><a class="btn btn-small btn-ghost" asp-controller="Reports" asp-action="Index"><partial name="_Icon" model="@("chart")" /> Барлық есептер</a></div>
+    <div class="metric-grid">
+        <div class="metric"><b>@analytics.Total.ActiveStudents / @analytics.Total.Enrolled</b><span>Белсенді студент</span></div>
+        <div class="metric"><b>@ReportMetrics.Format(analytics.Total.AverageProgress)</b><span>Орташа прогресс</span><small>Аяқтау: @ReportMetrics.Format(analytics.Total.CompletionRate)</small></div>
+        <div class="metric"><b>@ReportMetrics.Format(analytics.Total.PassRate)</b><span>Тесттен өту (30 күн)</span><small>@analytics.Total.Attempts әрекет</small></div>
+        <div class="metric"><b>@analytics.Total.CourseXp</b><span>Курстарда жиналған XP</span></div>
+    </div>
+    <partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="analytics.Trend" />
+}
 <h2>Бағалауды күтіп тұрған тапсырмалар</h2>
 @if (Model.Pending.Count == 0) { <p class="muted">Бағаланбаған жауап жоқ.</p> }
 else
@@ -47,3 +58,4 @@ else
             <a class="text-link" asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Контент →</a> <a class="text-link" asp-controller="Courses" asp-action="Students" asp-route-id="@c.Id">Студенттер →</a></article>
     }
 </div>
+@section Scripts { <partial name="~/Areas/Teacher/Views/Reports/_Scripts.cshtml" /> }

@@ -1,0 +1,23 @@
+@model ChartData
+@{
+    // JSON атрибутқа Razor арқылы HTML-encode етіліп жазылады; System.Text.Json әдепкі encoder-і &lt; &gt; &amp; таңбаларын да экрандайды.
+    var json = System.Text.Json.JsonSerializer.Serialize(new { type = Model.Type, labels = Model.Labels, series = Model.Series.Select(s => new { label = s.Label, values = s.Values }), title = Model.Title });
+    var empty = Model.Series.All(s => s.Values.All(v => v == 0));
+}
+<figure>
+    @if (empty)
+    {
+        <div class="empty-state"><p>@Model.Title: таңдалған сүзгі бойынша дерек жоқ.</p></div>
+    }
+    else
+    {
+        <div class="chart-box"><canvas data-chart="@json" role="img" aria-label="@Model.Title (толық деректер төмендегі кестеде)"></canvas></div>
+        <details class="chart-fallback">
+            <summary>@Model.Title — кесте түрінде</summary>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Белгі</th>@foreach (var s in Model.Series) { <th>@s.Label</th> }</tr></thead>
+                <tbody>@for (var i = 0; i < Model.Labels.Count; i++) { <tr><td>@Model.Labels[i]</td>@foreach (var s in Model.Series) { <td>@s.Values[i]</td> }</tr> }</tbody>
+            </table></div>
+        </details>
+    }
+</figure>

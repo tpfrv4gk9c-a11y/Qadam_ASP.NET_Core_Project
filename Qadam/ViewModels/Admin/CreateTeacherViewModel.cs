@@ -27,4 +27,5 @@ public sealed class AdminDashboardViewModel
     public int Attempts { get; init; }
     public int Submissions { get; init; }
     public required IReadOnlyList<Qadam.Models.Analytics.AnalyticsEvent> RecentEvents { get; init; }
+    public Qadam.Services.Analytics.AdminAnalytics? Analytics { get; init; }
 }

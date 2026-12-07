@@ -1,0 +1,31 @@
+@model ReportPage<XpAchievementsReport>
+@{ ViewData["Title"] = "Есептер — XP және жетістіктер"; var r = Model.Report; }
+<partial name="_ReportHeader" model="Model" />
+@if (Model.Scope.Courses.Count > 0)
+{
+    <div class="metric-grid">
+        <div class="metric"><b>@r.TotalCourseXp</b><span>Курстарда жиналған XP</span></div>
+        <div class="metric"><b>@r.StudentsWithXp / @r.EnrolledStudents</b><span>XP алған студент</span></div>
+        <div class="metric"><b>@(r.AverageXpPerStudent?.ToString("0.#") ?? "—")</b><span>Тіркелген студентке орташа XP</span></div>
+    </div>
+    <partial name="_Chart" model="r.ByRule" />
+    @if (r.Rows.Items.Count == 0)
+    {
+        <div class="empty-state"><p>Сүзгі бойынша курс XP-і жоқ.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Студент</th><th>Курс XP</th><th>Материал</th><th>Тест</th><th>Тапсырма</th><th>Курс аяқтау</th><th>Жазба</th><th>Соңғы XP (UTC)</th></tr></thead>
+            <tbody>@foreach (var x in r.Rows.Items) { <tr><td>@x.StudentName</td><td><b>@x.CourseXp</b></td><td>@x.MaterialsXp</td><td>@x.TestsXp</td><td>@x.AssignmentsXp</td><td>@x.CourseCompletionXp</td><td>@x.Events</td><td>@(x.LastXpAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td></tr> }</tbody>
+        </table></div>
+        <partial name="_Pager" model="(Model.Filter, Model.Action, r.Rows.Page, r.Rows.PageCount, r.Rows.Total)" />
+    }
+    <h2>Жетістіктер (платформа деңгейінде)</h2>
+    <p class="muted-small">Жетістіктер курсқа байланбаған: төмендегі сандар — сіздің курстарыңызға тіркелген студенттердің жалпы жетістіктері. Курс XP-імен араластырылмайды. Жетістігі бар студент: @r.StudentsWithAchievements.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Жетістік</th><th>Санат</th><th>Ашқан студент</th></tr></thead>
+        <tbody>@foreach (var a in r.Achievements) { <tr><td><span class="icon-chip sm"><partial name="_Icon" model="a.IconKey" /></span>@a.Title</td><td>@AchievementMetric.ToDisplay(a.Category)</td><td>@a.Students</td></tr> }</tbody>
+    </table></div>
+}
+@section Scripts { <partial name="_Scripts" /> }

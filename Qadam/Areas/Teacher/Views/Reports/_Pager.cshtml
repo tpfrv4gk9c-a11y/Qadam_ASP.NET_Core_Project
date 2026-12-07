@@ -1,0 +1,14 @@
+@model (ReportFilter Filter, string Action, int Page, int PageCount, int Total)
+@if (Model.PageCount > 1)
+{
+    var from = Math.Max(1, Model.Page - 3); var to = Math.Min(Model.PageCount, Model.Page + 3);
+    <nav class="pagination" aria-label="Беттер">
+        @if (from > 1) { <a asp-action="@Model.Action" asp-all-route-data="Model.Filter.ToRouteValues(1)">1</a> }
+        @for (var p = from; p <= to; p++)
+        {
+            <a class="@(p == Model.Page ? "active" : null)" aria-current="@(p == Model.Page ? "page" : null)" asp-action="@Model.Action" asp-all-route-data="Model.Filter.ToRouteValues(p)">@p</a>
+        }
+        @if (to < Model.PageCount) { <a asp-action="@Model.Action" asp-all-route-data="Model.Filter.ToRouteValues(Model.PageCount)">@Model.PageCount</a> }
+    </nav>
+}
+<p class="muted-small">Барлығы: @Model.Total жол · бет @Model.Page / @Model.PageCount</p>

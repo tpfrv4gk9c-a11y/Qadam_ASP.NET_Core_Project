@@ -3,12 +3,20 @@ using Qadam.Data;
 using Qadam.Models.Common;
 using Qadam.Models.Learning;
 using Qadam.Services.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Interfaces;
 
 namespace Qadam.Services.Implementations;
 
-public sealed class ProgressService(ApplicationDbContext db, IAnalyticsService analytics) : IProgressService
+/// <summary>
+/// Материалды аяқтау: ResourceProgress + AnalyticsEvent + XP (10) + курс аяқталса CourseCompletion және XP (50) —
+/// барлығы бір транзакцияда (SQLite BEGIN IMMEDIATE жазушыларды реттейді). Жетістіктер commit-тен кейін бағаланады.
+/// </summary>
+public sealed class ProgressService(ApplicationDbContext db, IAnalyticsService analytics, IXpLedger? xpLedger = null, IAchievementService? achievementService = null) : IProgressService
 {
+    private readonly IXpLedger _xp = xpLedger ?? XpLedger.CreateDefault(db);
+    private readonly IAchievementService _achievements = achievementService ?? AchievementService.CreateDefault(db);
+
     public async Task<bool> CompleteResourceAsync(int resourceId, string studentId, CancellationToken cancellationToken = default)
     {
         var resource = await db.Resources.AsNoTracking()
@@ -24,14 +32,21 @@ public sealed class ProgressService(ApplicationDbContext db, IAnalyticsService a
         if (!enrolled) throw new UnauthorizedAccessException("Курсқа тіркелу қажет.");
         if (await db.ResourceProgress.AnyAsync(x => x.StudentId == studentId && x.ResourceId == resourceId, cancellationToken)) return false;
 
-        db.ResourceProgress.Add(new ResourceProgress { ResourceId = resourceId, StudentId = studentId, CompletedAt = DateTime.UtcNow });
-        await analytics.StageAsync(AnalyticsEventKeys.ResourceCompleted(studentId, resourceId), studentId, AnalyticsEventTypes.ResourceCompleted,
-            "Resource", resourceId.ToString(), new { courseId = resource.CourseId }, cancellationToken);
         try
         {
-            // Progress және AnalyticsEvent бір SaveChanges (бір транзакция) ішінде сақталады.
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            // Транзакция ішінде қайта тексеру: double-click / параллель tab.
+            if (await db.ResourceProgress.AnyAsync(x => x.StudentId == studentId && x.ResourceId == resourceId, cancellationToken)) return false;
+            var now = DateTime.UtcNow;
+            db.ResourceProgress.Add(new ResourceProgress { ResourceId = resourceId, StudentId = studentId, CompletedAt = now });
+            await analytics.StageAsync(AnalyticsEventKeys.ResourceCompleted(studentId, resourceId), studentId, AnalyticsEventTypes.ResourceCompleted,
+                "Resource", resourceId.ToString(), new { courseId = resource.CourseId }, cancellationToken);
+            await _xp.StageAwardAsync(XpRuleCodes.ResourceCompleted, studentId, resourceId, resource.CourseId, now, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
-            return true;
+            // Курс аяқталуы сақталған прогресс бойынша тексеріледі (сол транзакцияда).
+            if (await _xp.StageCourseCompletionIfReachedAsync(studentId, resource.CourseId, now, cancellationToken))
+                await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -39,6 +54,9 @@ public sealed class ProgressService(ApplicationDbContext db, IAnalyticsService a
             if (await db.ResourceProgress.AnyAsync(x => x.StudentId == studentId && x.ResourceId == resourceId, cancellationToken)) return false;
             throw;
         }
+
+        await GamificationHooks.EvaluateQuietlyAsync(_achievements, studentId, cancellationToken);
+        return true;
     }
 
     public async Task<decimal> GetCourseProgressAsync(int courseId, string studentId, CancellationToken cancellationToken = default)

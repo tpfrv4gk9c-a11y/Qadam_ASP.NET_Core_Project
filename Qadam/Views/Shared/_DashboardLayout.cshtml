@@ -13,12 +13,39 @@
 <div class="dashboard-shell">
     <aside class="sidebar">
         <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
-        <nav>
-            <a asp-area="@(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student")" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a>
-            @if (User.IsInRole("Teacher")) { <a asp-area="Teacher" asp-controller="Courses" asp-action="Index">Курстарым</a><a asp-area="Teacher" asp-controller="Courses" asp-action="Create">Курс құру</a> }
-            @if (User.IsInRole("Student")) { <a asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a><a asp-area="Student" asp-controller="Tests" asp-action="History">Тест тарихы</a><a asp-area="Student" asp-controller="Assignments" asp-action="Index">Тапсырмаларым</a> }
-            @if (User.IsInRole("Admin")) { <a asp-area="Admin" asp-controller="Users" asp-action="Index">Пайдаланушылар</a><a asp-area="Admin" asp-controller="Courses" asp-action="Index">Курстар</a> }
-            <a asp-area="" asp-controller="Profile" asp-action="Index">Профиль</a>
+        @{
+            var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+            var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+            var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+            string? Current(string area, string controller, string? action = null) =>
+                string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) && string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+                && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+            var homeArea = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
+        }
+        <nav aria-label="Басқару тақтасы мәзірі">
+            <a asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index" aria-current="@Current(homeArea, "Dashboard")"><partial name="_Icon" model="@("chart")" />Басқару тақтасы</a>
+            @if (User.IsInRole("Teacher"))
+            {
+                <a asp-area="Teacher" asp-controller="Courses" asp-action="Index" aria-current="@Current("Teacher", "Courses", "Index")"><partial name="_Icon" model="@("book")" />Курстарым</a>
+                <a asp-area="Teacher" asp-controller="Courses" asp-action="Create" aria-current="@Current("Teacher", "Courses", "Create")"><partial name="_Icon" model="@("code")" />Курс құру</a>
+                <a asp-area="Teacher" asp-controller="Reports" asp-action="Index" aria-current="@Current("Teacher", "Reports")"><partial name="_Icon" model="@("history")" />Есептер</a>
+            }
+            @if (User.IsInRole("Student"))
+            {
+                <a asp-area="" asp-controller="Courses" asp-action="Index"><partial name="_Icon" model="@("compass")" />Курс каталогы</a>
+                <a asp-area="Student" asp-controller="Tests" asp-action="History" aria-current="@Current("Student", "Tests", "History")"><partial name="_Icon" model="@("check")" />Тест тарихы</a>
+                <a asp-area="Student" asp-controller="Assignments" asp-action="Index" aria-current="@Current("Student", "Assignments")"><partial name="_Icon" model="@("terminal")" />Тапсырмаларым</a>
+                <a asp-area="Student" asp-controller="Gamification" asp-action="Achievements" aria-current="@Current("Student", "Gamification", "Achievements")"><partial name="_Icon" model="@("trophy")" />Жетістіктер</a>
+                <a asp-area="Student" asp-controller="Gamification" asp-action="History" aria-current="@Current("Student", "Gamification", "History")"><partial name="_Icon" model="@("bolt")" />XP тарихы</a>
+                <a asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard" aria-current="@Current("Student", "Gamification", "Leaderboard")"><partial name="_Icon" model="@("users")" />Рейтинг</a>
+            }
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-area="Admin" asp-controller="Users" asp-action="Index" aria-current="@Current("Admin", "Users")"><partial name="_Icon" model="@("users")" />Пайдаланушылар</a>
+                <a asp-area="Admin" asp-controller="Courses" asp-action="Index" aria-current="@Current("Admin", "Courses")"><partial name="_Icon" model="@("book")" />Курстар</a>
+                <a asp-area="Admin" asp-controller="Gamification" asp-action="Index" aria-current="@Current("Admin", "Gamification")"><partial name="_Icon" model="@("shield")" />XP ledger</a>
+            }
+            <a asp-area="" asp-controller="Profile" asp-action="Index"><partial name="_Icon" model="@("star")" />Профиль</a>
         </nav>
     </aside>
     <section class="dashboard-main">
@@ -28,6 +55,7 @@
             @if (TempData["Error"] is string error) { <div class="notice error" role="alert">@error</div> }
             @RenderBody()
         </main>
+        @if (User.IsInRole("Student")) { @await Component.InvokeAsync("GamificationToasts") }
     </section>
 </div>
 <script src="~/js/site.js" asp-append-version="true"></script>

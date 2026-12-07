@@ -20,6 +20,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Resource> Resources => Set<Resource>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<ResourceProgress> ResourceProgress => Set<ResourceProgress>();
+    public DbSet<CourseCompletion> CourseCompletions => Set<CourseCompletion>();
     public DbSet<Test> Tests => Set<Test>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<AnswerOption> AnswerOptions => Set<AnswerOption>();
@@ -113,9 +114,24 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasForeignKey(x => x.GradedById).OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<XpEvent>().HasIndex(x => x.EventKey).IsUnique();
+        // Бизнес-ереже деңгейіндегі қорғаныс: бір студент + бір ереже + бір логикалық дереккөз (resource/test/assignment/course) → бір марапат.
+        builder.Entity<XpEvent>().HasIndex(x => new { x.UserId, x.RuleCode, x.SourceId }).IsUnique();
+        builder.Entity<XpEvent>().HasIndex(x => new { x.UserId, x.OccurredAt });
+        builder.Entity<XpEvent>().HasIndex(x => new { x.CourseId, x.OccurredAt });
+        builder.Entity<XpEvent>().HasIndex(x => x.OccurredAt);
+        builder.Entity<XpEvent>().HasOne(x => x.Course).WithMany()
+            .HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CourseCompletion>().HasIndex(x => new { x.StudentId, x.CourseId }).IsUnique();
+        builder.Entity<CourseCompletion>().HasIndex(x => new { x.CourseId, x.CompletedAt });
+        builder.Entity<CourseCompletion>().HasOne(x => x.Course).WithMany()
+            .HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CourseCompletion>().HasOne(x => x.Student).WithMany()
+            .HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<XpEvent>().HasOne(x => x.User).WithMany()
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Achievement>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<UserAchievement>().HasIndex(x => new { x.UserId, x.SeenAt });
         builder.Entity<UserAchievement>().HasIndex(x => new { x.UserId, x.AchievementId }).IsUnique();
         builder.Entity<UserAchievement>().HasOne(x => x.User).WithMany()
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
@@ -133,6 +149,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         builder.Entity<AnalyticsEvent>().HasIndex(x => x.EventKey).IsUnique();
         builder.Entity<AnalyticsEvent>().HasIndex(x => new { x.UserId, x.OccurredAt });
+        builder.Entity<AnalyticsEvent>().HasIndex(x => new { x.EventType, x.OccurredAt });
         builder.Entity<AnalyticsEvent>().HasOne(x => x.User).WithMany()
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
@@ -147,6 +164,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // XP ledger immutable: марапатты өзгертуге немесе жоюға болмайды (тек жаңа жазба қосылады).
+        if (ChangeTracker.Entries<XpEvent>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("XP ledger жазбаларын өзгертуге немесе жоюға болмайды.");
+
         var now = DateTime.UtcNow;
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {

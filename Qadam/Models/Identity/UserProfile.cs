@@ -14,4 +14,16 @@ public sealed class UserProfile : BaseEntity
 
     [MaxLength(260)]
     public string? AvatarPath { get; set; }
+
+    /// <summary>Рейтингке қатысу (әдепкі бойынша өшірулі — private-by-default).</summary>
+    public bool LeaderboardOptIn { get; set; }
+
+    /// <summary>Рейтингте көрсетілетін атау; бос болса аты мен тегінің бас әрпі қолданылады.</summary>
+    [MaxLength(60)]
+    public string? LeaderboardAlias { get; set; }
+
+    /// <summary>
+    /// Студент "жаңа деңгей" хабарламасын көрген соңғы деңгей (тек UI күйі). Level өзі сақталмайды — XP-ден есептеледі.
+    /// </summary>
+    public int AcknowledgedLevel { get; set; } = 1;
 }

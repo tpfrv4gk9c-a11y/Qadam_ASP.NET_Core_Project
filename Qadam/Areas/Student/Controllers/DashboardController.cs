@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
 using Qadam.Models.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Interfaces;
 using Qadam.ViewModels.Student;
 
@@ -11,7 +12,7 @@ namespace Qadam.Areas.Student.Controllers;
 
 /// <summary>Барлық көрсеткіштер тек ағымдағы студенттің деректерінен (StudentId == userId) есептеледі.</summary>
 [Area("Student"), Authorize(Roles = "Student")]
-public sealed class DashboardController(ApplicationDbContext db, IProgressService progress) : Controller
+public sealed class DashboardController(ApplicationDbContext db, IProgressService progress, IGamificationService gamification, IXpLedger xp) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -32,8 +33,12 @@ public sealed class DashboardController(ApplicationDbContext db, IProgressServic
             .Take(6).ToListAsync();
 
         var completedAttempts = db.TestAttempts.Where(x => x.StudentId == userId && x.IsCompleted);
+        var completedCourseIds = (await db.CourseCompletions.AsNoTracking().Where(x => x.StudentId == userId).Select(x => x.CourseId).ToListAsync()).ToHashSet();
         return View(new StudentDashboardViewModel
         {
+            CompletedCourseIds = completedCourseIds,
+            Gamification = await gamification.GetSummaryAsync(userId),
+            NextAction = await FindNextActionAsync(userId, enrollments.Where(x => !completedCourseIds.Contains(x.CourseId) && progressMap[x.CourseId] < 100).Select(x => x.CourseId).ToList(), pending),
             Courses = enrollments.Select(x => new StudentCourseProgress(x.CourseId, x.Title, x.Slug, progressMap[x.CourseId], x.EnrolledAt)).ToList(),
             RecentAttempts = await completedAttempts.AsNoTracking().OrderByDescending(x => x.SubmittedAt).Take(5).ToListAsync(),
             RecentSubmissions = await db.Submissions.AsNoTracking().Where(x => x.StudentId == userId).Include(x => x.Assignment)
@@ -44,5 +49,27 @@ public sealed class DashboardController(ApplicationDbContext db, IProgressServic
             PassedAttempts = await completedAttempts.CountAsync(x => x.Passed),
             CompletedResources = await db.ResourceProgress.CountAsync(x => x.StudentId == userId)
         });
+    }
+
+    /// <summary>
+    /// Келесі әрекет: оқылып жатқан курстағы бірінші аяқталмаған міндетті материал; болмаса — тапсырылмаған тапсырма;
+    /// болмаса — каталог. Тек нақты деректерден.
+    /// </summary>
+    private async Task<NextAction> FindNextActionAsync(string userId, IReadOnlyList<int> activeCourseIds, IReadOnlyList<PendingAssignment> pending)
+    {
+        if (activeCourseIds.Count > 0)
+        {
+            var next = await db.Resources.AsNoTracking()
+                .Where(x => activeCourseIds.Contains(x.Topic.CourseId) && x.Status == PublicationStatus.Published && x.Topic.Status == PublicationStatus.Published
+                            && x.IsRequired && !x.ProgressRecords.Any(p => p.StudentId == userId))
+                .OrderBy(x => x.Topic.CourseId == activeCourseIds[0] ? 0 : 1).ThenBy(x => x.Topic.Order).ThenBy(x => x.Order)
+                .Select(x => new { x.Id, x.Title, CourseTitle = x.Topic.Course.Title })
+                .FirstOrDefaultAsync();
+            if (next is not null)
+                return new NextAction($"Келесі сабақ: {next.Title}", $"{next.CourseTitle} · аяқтасаңыз +{xp.AmountFor(XpRuleCodes.ResourceCompleted)} XP", "Student", "Learning", "Resource", next.Id);
+        }
+        if (pending.Count > 0)
+            return new NextAction($"Тапсырма: {pending[0].Title}", $"{pending[0].CourseTitle} · жоғары баға алсаңыз +{xp.AmountFor(XpRuleCodes.AssignmentPassed)} XP", "Student", "Assignments", "Details", pending[0].Id);
+        return new NextAction("Жаңа курс таңдаңыз", "Каталогтан курсқа тіркеліп, оқуды бастаңыз.", "", "Courses", "Index", null);
     }
 }

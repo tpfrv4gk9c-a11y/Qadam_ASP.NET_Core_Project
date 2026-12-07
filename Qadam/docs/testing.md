@@ -5,12 +5,13 @@
 cd Qadam
 dotnet test Qadam.slnx -c Release
 ```
-Соңғы нәтиже (2026-12-07, Release): **63 өтті / 0 құлады / 0 өткізілді**, build: 0 warning, 0 error.
+Соңғы нәтиже (Phase 02-ден кейін, Debug және Release): **110 өтті / 0 құлады / 0 өткізілді**, build: 0 warning, 0 error. Phase 01-дің 63 тесті өзгертілмеген және өтеді.
 
 ## Оқшаулау
 - Ешбір тест dev/prod базасына тимейді.
 - Сервис тесттері — `TestDatabase`: in-memory SQLite (`DataSource=:memory:`), `Migrate()` арқылы нақты migration-дармен құрылады.
 - Параллельдік тесті — `FileTestDatabase`: уақытша файлдық SQLite (бірнеше connection қажет).
+- Phase 02 сервис тесттері — `GamificationKit` (`Tests/Infrastructure`): сервистерді DI-сыз нақты конфигурациямен құрастырады; уақыт `ManualTime` (`TimeProvider`) арқылы басқарылады.
 - HTTP integration тесттері — `QadamWebFactory` (`WebApplicationFactory<Program>`): әр factory өз уақытша `qadam-test-{guid}.db` файлын қолданады, соңында өшіреді. Ортасы `Testing`, startup tasks өшірулі.
 - `SeededWebFactory` — Development ортасы + migration + толық seed (seed/bootstrap тексерісі үшін; құпиясөздер тек осы тест конфигурациясында).
 
@@ -34,6 +35,15 @@ dotnet test Qadam.slnx -c Release
 | `RateLimitTests` (1) | Login POST лимиттен асқанда HTTP 429, GET беттері қолжетімді (бөлек factory, лимит = 3) |
 | `SeedAndBootstrapTests` (3) | Seed көлемі 6/18/36/12/60/6 және idempotent; контент мағыналы (шаблон жоқ, әр сұрақта бір дұрыс жауап); Admin/Teacher кіре алады |
 | `EndToEndFlowTests` (1) | Толық 24 қадамды сценарий нақты HTTP pipeline арқылы (cookie, antiforgery, redirect): Admin → Teacher құру → курс/тақырып/материал/тест/тапсырма → жариялау → Student тіркелу → каталог → enrollment → сабақ → аяқтау → тест → нәтиже → тапсырма → бағалау → dashboard-тар → аналитика оқиғалары |
+
+### Phase 02: жаңа 47 тест
+| Класс | Не тексереді |
+|---|---|
+| `GamificationTests` (21, оның 5-і деңгей формуласының theory жағдайлары) | Материал XP бір рет + бастапқы уақыт; курс аяқтау бір рет + 50 XP; міндетті материалсыз курс аяқталмайды; өтпеген тест 0, алғаш өту 30, қайта өту 0; тапсырма XP тек студентке, тек алғашқы ≥ 60% қорытынды бағада, қайта бағалау ledger-ді өзгертпейді; сома ledger-ге көшіріледі; ledger immutable; DB қайталанған марапатты қабылдамайды; streak уақыт белдеуі; каталог sync idempotent (17); жетістіктер нақты деректерден бір рет, XP бермейді; хабарламалар бір рет; level-up бір рет; XP тарихы сүзгілері және иесі бойынша |
+| `LeaderboardAndReconciliationTests` (7) | Рейтинг: тек opt-in белсенді студенттер, тұрақты tie-break, email жоқ; апта/курс аясы; баптау әдепкі өшірулі, email-бүркеншік ат қабылданбайды; reconciliation бастапқы уақытпен, idempotent; мазмұн кейін өзгерсе курс аяқтауы ойдан шығарылмайды; revision/төмен баға еленеді |
+| `GamificationConcurrencyTests` (4, файлдық SQLite) | Параллель материал аяқтау → XP және курс аяқтау дәл бір рет; әртүрлі attempt-терді параллель өту → тест XP бір рет; параллель бағалау → тапсырма XP бір рет студентке; параллель жетістік бағалау + reconciliation қайталамайды |
+| `AnalyticsReportTests` (9) | Нөлдік бөлгіш; CSV BOM/escaping/formula injection; CSV жол шегі; оқытушылар арасында оқшаулау; аяқтау % және орташа прогресс; тест нәтижелері snapshot бойынша + сұрақ қателері; белсенділікте тек студент әрекеттері; жиынтықта студенттер DISTINCT; heatmap дүйсенбіден |
+| `Phase02IntegrationTests` (6, HTTP pipeline) | Student беттері 200 + HTTP арқылы XP (қайталанған POST қайталамайды, жарамсыз сүзгілер 500 емес); жетістік хабарламасы бір рет; рейтинг баптауы CSRF талап етеді, over-posting еленеді; оқытушы есептері өз курсына 200, бөтенге 404 (бет + CSV), CSV қауіпсіз; рөлдік қорғаныс; Admin тұтастық беті және idempotent reconciliation (CSRF) |
 
 ## Браузердегі E2E (нақты Chrome)
 Скрипт: [`tools/browser-e2e/run.mjs`](../tools/browser-e2e/run.mjs) (Playwright-core + жүйелік Chrome, headless).
@@ -74,9 +84,49 @@ QADAM_E2E_ADMIN_EMAIL=admin@qadam.local QADAM_E2E_ADMIN_PASSWORD=<құпиясө
 | `docs/screenshots/17-mobile-catalog-dark.png` | Mobile: каталог (dark) |
 | `docs/screenshots/18-student-dashboard-dark.png` | Student dashboard (dark) |
 
+## Phase 02 браузер E2E
+Скрипт: [`tools/browser-e2e/phase02.mjs`](../tools/browser-e2e/phase02.mjs). Қосымшаны **бос уақытша базамен** қосыңыз (жоғарыдағыдай), содан кейін:
+```bash
+cd tools/browser-e2e && npm install
+QADAM_E2E_ADMIN_EMAIL=<admin email> QADAM_E2E_ADMIN_PASSWORD=<құпиясөз> \
+QADAM_BASE_URL=http://localhost:5299 QADAM_SHOTS_DIR=../../docs/screenshots/phase-02 node phase02.mjs
+```
+Сценарий бір базада бір рет іске қосылуға арналған (студент аттары тұрақты; қайталап іске қосу рейтингте қайталанған аттар береді).
+
+**2026-12-07 нәтижесі (таза базада):** 35 қадам, **38/38 тексеріс OK**, JS қатесі / console error / HTTP 5xx — жоқ, тоқтатылған сұраныс (ERR_ABORTED) — 0, сервер логында `fail:` жоқ. Тексерілгені:
+- Admin → Teacher → курс (2 міндетті материал, тест, тапсырма) → жариялау.
+- Student: 0 XP → enrollment 0 → сабақты ашу 0 → аяқтау 10 (жетістік хабарламасы бір рет) → параллель қайта POST әлі 10 → курс аяқтау 70 → өтпеген тест 70 → өту 100 (level-up хабарламасы) → қайта өту 100 → тапсырма жіберу 100 → 50% + revision 100 → қорытынды баға 140.
+- XP тарихы сүзгісі, жетістіктер (≥ 6 ашылған), екінші студент + бүркеншік атпен рейтинг (тек opt-in, email жоқ), курс рейтингі.
+- Teacher: dashboard аналитикасы, 5 есеп, Chart.js жергілікті жүктелді, статус сүзгісі, heatmap, CSV (BOM, аты бар, email жоқ), бөтен курс → 404 (бет + CSV); Student → Teacher есептері AccessDenied.
+- Admin: dashboard + ledger тұтастығы.
+- Mobile 390×844 dark: dashboard, жетістіктер, рейтинг, XP тарихы, есептер — көлденең overflow 0px. Осы E2E мобильді **нақты қатені** тапты (sidebar мәзірі grid-ті 980px-ке созатын) — CSS-те түзетілді.
+
+Phase 01 сценарийі (`run.mjs`) Phase 02 өзгерістерінен кейін қайта іске қосылды: **27 қадам, проблема жоқ** (скриншоттары уақытша бумаға, Phase 01 скриншоттары өзгертілмеді).
+
+Скриншоттар (`docs/screenshots/phase-02/`, таза базадағы іске қосудан):
+
+| Файл | Мазмұны |
+|---|---|
+| `01-student-dashboard-level1.png` | Student dashboard, 0 XP, 1-деңгей |
+| `02-achievement-toast.png` | «Алғашқы қадам» хабарламасы |
+| `03-level-up-toast.png` | «Жаңа деңгей: 2» хабарламасы |
+| `04-student-dashboard-gamification.png` | Dashboard: деңгей, streak, келесі қадам |
+| `05-xp-history.png` | XP тарихы |
+| `06-achievements.png` | Жетістіктер |
+| `07-leaderboard.png` | Рейтинг (барлық уақыт) |
+| `08-leaderboard-course.png` | Курс рейтингі |
+| `09-profile-gamification.png` | Профиль: XP, рейтинг баптауы |
+| `10-teacher-dashboard-analytics.png` | Teacher dashboard аналитикасы |
+| `11-report-summary.png` … `15-report-xp.png` | 5 есеп: жиынтық, прогресс, тесттер, белсенділік (heatmap), XP |
+| `16-admin-dashboard.png` | Admin аналитикасы |
+| `17-admin-ledger-integrity.png` | XP ledger тұтастығы |
+| `18`–`21-mobile-dark-*.png` | Mobile 390px dark: dashboard, жетістіктер, рейтинг, есеп |
+| `22-desktop-dark-report-summary.png` | Desktop dark: есептер жиынтығы |
+
 ## Нақты dev базасында қолмен тексеру
 Phase01Hardening migration-ы бар dev базаға қолданылды (алдын ала backup), seed шаблонды мәтіндерді ауыстырды, үш рөлмен кіріп 25+ бет HTTP арқылы ашылды — 500 жоқ, логта `fail:` жоқ.
+Phase02GamificationAnalytics migration-ы да бар dev базаға backup-тан кейін қолданылды (деректер саны сақталды); таза базада `migrate → seed → 17 жетістік sync → reconcile (0)` тексерілді. `dotnet ef migrations has-pending-model-changes` — өзгеріс жоқ.
 
 ## Тексерілмегендер
-- Safari/Firefox, нақты мобильді құрылғылар, screen reader — **UNVERIFIED**.
+- Safari/Firefox, нақты мобильді құрылғылар, screen reader — **UNVERIFIED** (Phase 02-де де тек Chromium/Chrome).
 - Жүктеме (load) тесті — **UNVERIFIED**.

@@ -11,3 +11,25 @@
         <button class="btn" type="submit">Сақтау</button> <a class="btn btn-ghost" asp-action="ChangePassword">Құпиясөзді өзгерту</a>
     </form>
 </section>
+@if (Model.Gamification is { } g)
+{
+    <section class="container form-panel">
+        <h2>Оқу жетістіктерім</h2>
+        <div class="metric-grid">
+            <div class="metric"><b>@g.Level.TotalXp</b><span>XP</span></div>
+            <div class="metric"><b>@g.Level.Level</b><span>Деңгей · келесіге @g.Level.XpToNextLevel XP</span></div>
+            <div class="metric"><b>@g.AchievementsUnlocked / @g.AchievementsTotal</b><span>Жетістік</span></div>
+            <div class="metric"><b>@g.Streak.Current</b><span>Қатарынан күн (ең ұзақ: @g.Streak.Longest)</span></div>
+        </div>
+        <p><a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Achievements">Жетістіктер</a> · <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="History">XP тарихы</a> · <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтинг</a></p>
+        <h3>Рейтингке қатысу</h3>
+        <form asp-area="Student" asp-controller="Gamification" asp-action="LeaderboardPreference" method="post">
+            <input type="hidden" name="returnTo" value="profile" />
+            <label class="check"><input type="checkbox" name="optIn" value="true" checked="@g.LeaderboardOptIn" /> Мені рейтингте көрсету (әдепкі бойынша өшірулі)</label>
+            <label for="alias">Рейтингтегі атым (міндетті емес, 60 таңбаға дейін)</label>
+            <input id="alias" name="alias" maxlength="60" value="@Model.LeaderboardAlias" placeholder="Бос болса: «Аты Т.» түрінде" />
+            <p class="muted-small">Email ешқашан көрсетілмейді. Басқалар тек атыңызды, деңгейіңізді және XP-іңізді көреді.</p>
+            <button class="btn" type="submit">Баптауды сақтау</button>
+        </form>
+    </section>
+}

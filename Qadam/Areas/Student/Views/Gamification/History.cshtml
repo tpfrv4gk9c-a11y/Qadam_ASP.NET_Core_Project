@@ -1,0 +1,54 @@
+@model XpHistoryViewModel
+@{
+    ViewData["Title"] = "XP тарихы";
+    var h = Model.History;
+    string? From() => h.Filter.From?.ToString("yyyy-MM-dd");
+    string? To() => h.Filter.To?.ToString("yyyy-MM-dd");
+    var hasFilter = h.Filter.Type is not null || h.Filter.From is not null || h.Filter.To is not null;
+}
+<div class="dashboard-heading"><div><span class="eyebrow">GAMIFICATION</span><h1>XP тарихы</h1></div><a class="btn btn-ghost" asp-action="Achievements">Жетістіктер</a></div>
+<partial name="_LevelCard" model="Model.Level" />
+@if (Model.Error is not null) { <div class="notice error" role="alert">@Model.Error</div> }
+<nav class="tabs" aria-label="XP түрі">
+    @foreach (var (value, label) in XpHistoryViewModel.Types)
+    {
+        <a asp-action="History" asp-route-type="@value" asp-route-from="@From()" asp-route-to="@To()" aria-current="@(h.Filter.Type == value ? "page" : null)">@label</a>
+    }
+</nav>
+<div class="filter-panel">
+    <form method="get" asp-action="History">
+        <input type="hidden" name="type" value="@h.Filter.Type" />
+        <label>Басталуы <input type="date" name="from" value="@From()" /></label>
+        <label>Аяқталуы <input type="date" name="to" value="@To()" /></label>
+        <div class="filter-actions"><button class="btn btn-small" type="submit">Сүзу</button>@if (hasFilter) { <a class="btn btn-small btn-ghost" asp-action="History">Тазалау</a> }</div>
+    </form>
+</div>
+<p class="muted-small">Табылды: @h.Total жазба · осы сүзгі бойынша @h.FilteredXp XP. Күн — оқу әрекетінің уақыты.</p>
+@if (h.Items.Count == 0)
+{
+    <div class="empty-state">
+        @if (hasFilter) { <p>Бұл сүзгі бойынша XP жазбасы жоқ.</p><a class="btn btn-ghost" asp-action="History">Сүзгіні тазалау</a> }
+        else { <p>Әзірге XP жоқ. Материалды аяқтасаңыз +10 XP, тесттен алғаш өтсеңіз +30 XP аласыз.</p><a class="btn" asp-area="Student" asp-controller="Dashboard" asp-action="Index">Оқуды бастау</a> }
+    </div>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Уақыты</th><th>Себебі</th><th>Дереккөз</th><th>Курс</th><th>XP</th></tr></thead>
+        <tbody>
+        @foreach (var item in h.Items)
+        {
+            <tr><td>@item.OccurredAt.ToString("dd.MM.yyyy HH:mm") UTC</td><td>@item.Reason</td><td>@(item.SourceTitle ?? "—")</td><td>@(item.CourseTitle ?? "—")</td><td class="xp-plus">+@item.Points</td></tr>
+        }
+        </tbody>
+    </table></div>
+    @if (h.PageCount > 1)
+    {
+        <nav class="pagination" aria-label="Беттер">
+            @for (var p = 1; p <= h.PageCount; p++)
+            {
+                <a class="@(p == h.Page ? "active" : null)" aria-current="@(p == h.Page ? "page" : null)" asp-action="History" asp-route-type="@h.Filter.Type" asp-route-from="@From()" asp-route-to="@To()" asp-route-page="@p">@p</a>
+            }
+        </nav>
+    }
+}

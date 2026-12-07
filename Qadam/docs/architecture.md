@@ -6,11 +6,13 @@ Qadam — бір ASP.NET Core MVC қосымшасы (модульдік мон�
 | Модуль | Орналасуы | Жауапкершілігі |
 |---|---|---|
 | Public | `Controllers/` (Home, Courses, Account, Profile) | Басты бет, каталог, курс беті, тіркелу/кіру, профиль |
-| Student | `Areas/Student` | Dashboard, сабақ көру, прогресс, тест тапсыру, тапсырмалар |
-| Teacher | `Areas/Teacher` | Курс / тақырып / материал / тест / тапсырма CRUD, бағалау, студенттер |
-| Admin | `Areas/Admin` | Пайдаланушылар, Teacher құру, бұғаттау, курс модерациясы |
+| Student | `Areas/Student` | Dashboard, сабақ көру, прогресс, тест тапсыру, тапсырмалар, жетістіктер, XP тарихы, рейтинг (`GamificationController`) |
+| Teacher | `Areas/Teacher` | Курс / тақырып / материал / тест / тапсырма CRUD, бағалау, студенттер, есептер + CSV (`ReportsController`) |
+| Admin | `Areas/Admin` | Пайдаланушылар, Teacher құру, бұғаттау, курс модерациясы, платформа аналитикасы, XP ledger тұтастығы (`GamificationController`) |
 | Domain | `Models/` | EF Core entity-лері (Identity, Learning, Assessment, Gamification, AI, Common) |
 | Services | `Services/` | Бизнес-ережелер: `EnrollmentService`, `ProgressService`, `TestService`, `AssignmentService`, `AnalyticsService` |
+| Gamification | `Services/Gamification/` | `XpLedger`, `LearningClock`, `StreakService`, `AchievementCatalog`/`AchievementService`, `LeaderboardService`, `GamificationService`, `XpReconciliationService` — [gamification.md](gamification.md) |
+| Analytics | `Services/Analytics/` | `TeacherReportService`, `AdminAnalyticsService`, `ReportMetrics`, `CsvExport` — [analytics.md](analytics.md) |
 | Data | `Data/` | `ApplicationDbContext`, Identity bootstrap, Development seed |
 | Infrastructure | `Infrastructure/` | Security headers, бизнес-қате фильтрі, қазақша Identity қателері, startup tasks |
 
@@ -31,10 +33,15 @@ flowchart LR
             Enr[EnrollmentService]; Prog[ProgressService]; Tst[TestService]; Asg[AssignmentService]; An[AnalyticsService]
         end
         Enr & Prog & Tst & Asg --> An
+        Prog & Tst & Asg -->|сол транзакцияда| XP["XpLedger<br/>(Gamification)"]
+        Stu --> Gam["Gamification / Achievement /<br/>Leaderboard сервистері"]
+        Tea --> Rep["TeacherReportService"]
+        Adm --> Rec["AdminAnalytics /<br/>XpReconciliation"]
+        XP & Gam & Rep & Rec --> Db
         Svc --> Db[(ApplicationDbContext<br/>EF Core + Identity)]
         Tea -. қарапайым CRUD .-> Db
         Adm -. UserManager / Db .-> Db
-        Start["StartupTasks<br/>Migrate → IdentityBootstrapper → DevelopmentSeeder"] --> Db
+        Start["StartupTasks<br/>Migrate → IdentityBootstrapper → DevelopmentSeeder<br/>→ AchievementCatalog.Sync → (Dev) Reconcile"] --> Db
     end
     Db --> SQLite[("SQLite<br/>Data/qadam.db")]
 ```
@@ -56,7 +63,7 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 | `Learning` | `CourseCategory`, `Course`, `Topic`, `Resource`, `Enrollment`, `ResourceProgress` |
 | `Assessment` | `Test`, `Question`, `AnswerOption`, `TestAttempt` (+ snapshot), `AttemptAnswer`, `Assignment`, `Submission` |
 | `Analytics` | `AnalyticsEvent` |
-| `Gamification` (Phase 02) | `XpEvent`, `Achievement`, `UserAchievement` |
+| `Gamification` (Phase 02) | `XpEvent` (immutable ledger), `Achievement` (каталог), `UserAchievement`; `Learning/CourseCompletion` |
 | `AI` (Phase 03) | `Recommendation`, `AiAnalysis` |
 | `Common` | `BaseEntity` (`Id`, `CreatedAt`, `UpdatedAt`), enum-дар (`[Display]` қазақша атаулары), `EnumExtensions.ToDisplay()` |
 
@@ -74,6 +81,9 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 | `ApplicationDbContext` (SQLite) | Scoped |
 | Identity (`UserManager`, `SignInManager`, `RoleManager`), `KazakhIdentityErrorDescriber` | Scoped |
 | `IAnalyticsService`, `IEnrollmentService`, `IProgressService`, `ITestService`, `IAssignmentService` | Scoped |
+| `TimeProvider.System`, `LearningClock` | Singleton |
+| `IXpLedger`, `IStreakService`, `IAchievementService`, `ILeaderboardService`, `IGamificationService`, `IXpReconciliationService`, `ITeacherReportService`, `IAdminAnalyticsService` | Scoped |
+| `GamificationOptions` (`ValidateDataAnnotations` + уақыт белдеуі тексерісі + `ValidateOnStart`) | `IOptions<T>` |
 | `IdentityBootstrapper`, `DevelopmentSeeder` | Scoped (startup кезінде scope ішінде) |
 | `BusinessExceptionFilter` | MVC global filter |
 | Options: `SecurityOptions` (`ValidateDataAnnotations` + `ValidateOnStart`), `SeedOptions`, `BootstrapOptions`, `DatabaseOptions` | `IOptions<T>` |
@@ -95,7 +105,14 @@ Controllers / Areas  →  Services (Interfaces)  →  ApplicationDbContext (EF C
 - **Identity bootstrap пен demo seed бөлінген.** `IdentityBootstrapper` (рөлдер + конфигурациядан Admin) барлық ортада жұмыс істейді; `DevelopmentSeeder` тек Development-те және `Seed:Enabled=true` болғанда.
 - **Сабақ мазмұны.** `LessonContentParser` қарапайым белгілеуді (`## `, `- `, ```` ``` ````) блоктарға бөледі, ал Razor оларды HTML-encode етіп шығарады — raw HTML ешқашан рендерленбейді.
 
-## Phase 02/03 үшін дайындық
-- `AnalyticsEvent` кестесі нақты оқиғалармен толтырылады (enrollment, материал аяқтау, тест, тапсырма, бағалау, admin аудиті) — геймификация мен аналитика осы оқиғаларға сүйенеді.
-- `XpEvent`, `Achievement`, `UserAchievement`, `Recommendation`, `AiAnalysis` кестелері схемада бар, бірақ Phase 01-де UI/логика жоқ (жалған XP көрсетілмейді).
-- Толығырақ: [phase-02-handoff.md](phase-02-handoff.md).
+## Phase 02 шешімдері
+- **XP оқу әрекетімен бір транзакцияда.** `ProgressService`/`TestService`/`AssignmentService` `IXpLedger.StageAwardAsync` арқылы XP-ті сол `SaveChanges`/`BEGIN IMMEDIATE` транзакциясына қосады. Ledger `SaveChanges` жасамайды. Ескі тесттер өзгермеуі үшін ledger конструкторда міндетті емес параметр (әдепкісі `XpLedger.CreateDefault`).
+- **Жетістіктер commit-тен кейін.** `GamificationHooks.EvaluateQuietlyAsync` — жетістік қатесі оқу әрекетін ешқашан бұзбайды (тек лог), «Жетістіктер» беті ашылғанда қайта тексеріледі.
+- **Уақыт.** Барлық «бүгін/апта» есептері `LearningClock` (`TimeProvider` + `Gamification:TimeZoneId`) арқылы — тесттерде `ManualTime`.
+- **Есептер оқшаулауы.** `TeacherReportService` әр сұранысты `ReportScope` (оқытушының курстары) арқылы бастайды; бөтен курс/тест → `ReportScopeException` → 404.
+- **SQLite busy.** `BusinessExceptionFilter` SQLite 5/6 қатесін 503 + `Retry-After` беті ретінде қайтарады (500 емес).
+- **Графиктер.** Chart.js жергілікті; деректер `data-chart` JSON атрибутында, inline script жоқ (CSP `script-src 'self'`).
+
+## Phase 03 үшін дайындық
+- `Recommendation`, `AiAnalysis` кестелері схемада бар, UI/логика жоқ. XP ledger, attempt snapshot-тары және белсенділік есептері AI ұсыныстарына кіріс бола алады.
+- Толығырақ: [phase-03-handoff.md](phase-03-handoff.md).

@@ -1,0 +1,11 @@
+@model IReadOnlyList<ToastItem>
+<div class="toast-stack" aria-live="polite" data-toast-stack>
+    @foreach (var t in Model)
+    {
+        <div class="toast" role="status" data-toast data-toast-kind="@t.Kind">
+            <div class="icon-chip"><partial name="_Icon" model="t.IconKey" /></div>
+            <div><b>@t.Title</b><span>@t.Text</span></div>
+            <button type="button" data-toast-close aria-label="Хабарламаны жабу"><partial name="_Icon" model="@("close")" /></button>
+        </div>
+    }
+</div>

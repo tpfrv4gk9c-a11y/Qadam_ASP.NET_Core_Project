@@ -12,6 +12,8 @@ using Qadam.Data.Seed;
 using Qadam.Infrastructure;
 using Qadam.Models.Identity;
 using Qadam.Options;
+using Qadam.Services.Analytics;
+using Qadam.Services.Gamification;
 using Qadam.Services.Implementations;
 using Qadam.Services.Interfaces;
 
@@ -28,6 +30,8 @@ builder.Services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions
 builder.Services.AddOptions<SeedOptions>().BindConfiguration(SeedOptions.SectionName);
 builder.Services.AddOptions<BootstrapOptions>().BindConfiguration(BootstrapOptions.SectionName);
 builder.Services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
+builder.Services.AddOptions<GamificationOptions>().BindConfiguration(GamificationOptions.SectionName).ValidateDataAnnotations()
+    .Validate(o => LearningClock.IsValidTimeZone(o.TimeZoneId), "Gamification:TimeZoneId белгісіз уақыт белдеуі.").ValidateOnStart();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("DefaultConnection конфигурациясы жоқ.");
 var sqlite = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
@@ -103,6 +107,17 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddScoped<IProgressService, ProgressService>();
 builder.Services.AddScoped<ITestService, TestService>();
 builder.Services.AddScoped<IAssignmentService, AssignmentService>();
+// Phase 02: gamification және analytics. Барлық XP/Level/Achievement логикасы серверде.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LearningClock>();
+builder.Services.AddScoped<IXpLedger, XpLedger>();
+builder.Services.AddScoped<IStreakService, StreakService>();
+builder.Services.AddScoped<IAchievementService, AchievementService>();
+builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
+builder.Services.AddScoped<IGamificationService, GamificationService>();
+builder.Services.AddScoped<IXpReconciliationService, XpReconciliationService>();
+builder.Services.AddScoped<ITeacherReportService, TeacherReportService>();
+builder.Services.AddScoped<IAdminAnalyticsService, AdminAnalyticsService>();
 builder.Services.AddScoped<IdentityBootstrapper>();
 builder.Services.AddScoped<DevelopmentSeeder>();
 var app = builder.Build();

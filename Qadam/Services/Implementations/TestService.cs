@@ -3,12 +3,16 @@ using Qadam.Data;
 using Qadam.Models.Assessment;
 using Qadam.Models.Common;
 using Qadam.Services.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Interfaces;
 
 namespace Qadam.Services.Implementations;
 
-public sealed class TestService(ApplicationDbContext db, IAnalyticsService analytics) : ITestService
+public sealed class TestService(ApplicationDbContext db, IAnalyticsService analytics, IXpLedger? xpLedger = null, IAchievementService? achievementService = null) : ITestService
 {
+    private readonly IXpLedger _xp = xpLedger ?? XpLedger.CreateDefault(db);
+    private readonly IAchievementService _achievements = achievementService ?? AchievementService.CreateDefault(db);
+
     /// <summary>Желі кідірісі үшін уақыт шегіне қосылатын шағын рұқсат.</summary>
     public static readonly TimeSpan SubmitGracePeriod = TimeSpan.FromSeconds(30);
 
@@ -134,8 +138,15 @@ public sealed class TestService(ApplicationDbContext db, IAnalyticsService analy
         await analytics.StageAsync(AnalyticsEventKeys.TestCompleted(current.Id), studentId,
             passed ? AnalyticsEventTypes.TestPassed : AnalyticsEventTypes.TestCompleted, "TestAttempt", current.Id.ToString(),
             new { testId = current.TestId, percentage, earned, maximum, passed }, cancellationToken);
+        if (passed)
+        {
+            // XP логикалық тест бойынша (attempt емес): бір тесттен алғаш өту ғана 30 XP береді.
+            var courseId = await db.Tests.Where(x => x.Id == current.TestId).Select(x => x.CourseId).SingleAsync(cancellationToken);
+            await _xp.StageAwardAsync(XpRuleCodes.TestFirstPass, studentId, current.TestId, courseId, now, cancellationToken);
+        }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await GamificationHooks.EvaluateQuietlyAsync(_achievements, studentId, cancellationToken);
         return await LoadCompletedAsync(current.Id, cancellationToken);
     }
 

@@ -1,6 +1,7 @@
 using Qadam.Models.Analytics;
 using Qadam.Models.Assessment;
 using Qadam.Models.Learning;
+using Qadam.Services.Gamification;
 
 namespace Qadam.ViewModels.Student;
 
@@ -15,7 +16,12 @@ public sealed class StudentDashboardViewModel
     public required IReadOnlyList<Submission> RecentSubmissions { get; init; }
     public required IReadOnlyList<PendingAssignment> PendingAssignments { get; init; }
     public required IReadOnlyList<AnalyticsEvent> RecentEvents { get; init; }
-    public int CompletedCourses => Courses.Count(x => x.Progress >= 100);
+    /// <summary>Аяқталған курстар — тарихи CourseCompletion жазбасы (мазмұн кейін өзгерсе де сақталады) немесе ағымдағы 100%.</summary>
+    public IReadOnlySet<int> CompletedCourseIds { get; init; } = new HashSet<int>();
+    public bool IsCompleted(StudentCourseProgress c) => CompletedCourseIds.Contains(c.CourseId) || c.Progress >= 100;
+    public int CompletedCourses => Courses.Count(IsCompleted);
+    public GamificationSummary? Gamification { get; init; }
+    public NextAction? NextAction { get; init; }
     public int CompletedAttempts { get; init; }
     public int PassedAttempts { get; init; }
     public int CompletedResources { get; init; }

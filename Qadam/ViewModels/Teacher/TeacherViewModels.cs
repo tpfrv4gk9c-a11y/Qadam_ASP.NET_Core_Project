@@ -20,4 +20,6 @@ public sealed class TeacherDashboardViewModel
     public required IReadOnlyList<TestAttempt> RecentAttempts { get; init; }
     public required IReadOnlyList<Submission> RecentGraded { get; init; }
     public decimal? AverageTestPercent { get; init; }
+    /// <summary>Соңғы 30 күндік аналитика (ITeacherReportService, тек өз курстары).</summary>
+    public Qadam.Services.Analytics.TeacherSummaryReport? Analytics { get; init; }
 }

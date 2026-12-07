@@ -31,7 +31,7 @@
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`, `Cross-Origin-Opener-Policy: same-origin`
 - Production-да HSTS + HTTPS redirect.
-- Inline `<script>` жоқ — барлық JS `wwwroot/js/site.js` ішінде.
+- Inline `<script>` жоқ — барлық JS `wwwroot/js/site.js`, `wwwroot/js/charts.js` және `wwwroot/lib/chartjs/` ішінде.
 
 ## Қателерді өңдеу
 - Күтілетін бизнес-қателер (мерзім өтті, тіркелмеген және т.б.) HTTP 500 емес, қазақша хабар (400 бет немесе redirect + хабар) болып көрсетіледі (тест: `ExpectedBusinessErrors_DoNotBecomeHttp500`).
@@ -50,8 +50,19 @@
 - Параллель әрекеттер: тест submit — шартты `UPDATE ... WHERE IsCompleted = 0` транзакция ішінде; UNIQUE бұзылуы (`DbUpdateException`) idempotent нәтижеге айналады.
 - `Data/qadam.db` Git-ке түспейді; production-да файлға тек қосымша пайдаланушысы қол жеткізуі және тұрақты backup жасалуы керек (SQLite шифрланбайды — сезімтал орта үшін дискілік шифрлау қажет).
 
+## Phase 02: геймификация және есептер
+- **XP-ті жасанды көбейтуге қарсы:** XP тек серверде, клиент мәні (userId, XP, деңгей, балл) қабылданбайды; `userId` тек cookie claim-нен. Әр марапат детерминистік `EventKey` + `UNIQUE(UserId, RuleCode, SourceId)`; refresh/қос басу/параллель сұраныс XP-ті қайталамайды (тесттер: `ParallelResourceCompletion_AwardsXpAndCourseCompletionExactlyOnce`, `ParallelPassingSubmitsOfDifferentAttempts_AwardTestXpOnce`, `ParallelGrading_AwardsAssignmentXpOnce_ToStudent`).
+- **Immutable ledger:** `XpEvent` өзгерту/жою `SaveChangesAsync`-та тоқтатылады; Admin-де XP-ті қолмен өзгерту UI/endpoint жоқ (тек read-only тұтастық + idempotent reconciliation).
+- **Over-posting:** рейтинг баптауы тек `optIn` және `alias` қабылдайды; формаға қосылған `UserId`, `AcknowledgedLevel`, `Points` еленеді (тест: `LeaderboardPreference_RequiresCsrf_AndIgnoresOverpostedFields`).
+- **Құпиялылық:** рейтингке қатысу әдепкі **өшірулі** (opt-in); рейтингте және CSV-де email жоқ; бүркеншік атта `@` рұқсат етілмейді, ұзындығы ≤ 60.
+- **IDOR (есептер):** оқытушы тек өз курстарын көреді; бөтен `CourseId`/`TestId` → 404 бетте де, CSV-де де (тест: `TeacherReports_RenderForOwnCourses_404ForForeign_AndExportSafeCsv`). Студент курс рейтингін тек тіркелген курсы үшін ашады.
+- **CSV injection:** `= + - @ TAB CR` басталатын мәтін алдына `'`; RFC 4180 escaping; 5000 жол шегі.
+- **Ресурс шектеуі:** есеп сұраныстары `MaxScan` 50000, кезең ≤ 366 күн, іздеу ≤ 100 таңба; жарамсыз сүзгі 500 емес, ескерту.
+- **SQLite busy:** құлып қатесі (SQLite 5/6) 500 емес, 503 + `Retry-After` беті.
+- **Графиктер:** Chart.js жергілікті файл (CDN жоқ), деректер `data-chart` атрибутында (Razor attribute-encode), inline script жоқ — CSP өзгерген жоқ. Иконкалар whitelist арқылы, DB мәні HTML ретінде рендерленбейді.
+
 ## Тәуелділіктер
-`dotnet list package --vulnerable --include-transitive` (2026-12-07): **осал пакет жоқ** (Qadam және Qadam.Tests).
+`dotnet list package --vulnerable --include-transitive` (2026-12-07, Phase 02-ден кейін қайта): **осал пакет жоқ** (Qadam және Qadam.Tests). Chart.js 4.6.3 — MIT, `wwwroot/lib/chartjs/LICENSE.md`.
 
 ## Белгілі шектеулер / келесі қадамдар
 - Email растау және құпиясөзді қалпына келтіру (email жіберу сервисі) Phase 01 аясынан тыс.

@@ -4,12 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
 using Qadam.Data.Identity;
 using Qadam.Models.Common;
+using Qadam.Services.Analytics;
 using Qadam.ViewModels.Admin;
 
 namespace Qadam.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = Roles.Admin)]
-public sealed class DashboardController(ApplicationDbContext db) : Controller
+public sealed class DashboardController(ApplicationDbContext db, IAdminAnalyticsService analytics) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -24,6 +25,7 @@ public sealed class DashboardController(ApplicationDbContext db) : Controller
             Enrollments = await db.Enrollments.CountAsync(),
             Attempts = await db.TestAttempts.CountAsync(x => x.IsCompleted),
             Submissions = await db.Submissions.CountAsync(),
+            Analytics = await analytics.GetAsync(),
             RecentEvents = await db.AnalyticsEvents.AsNoTracking().Include(x => x.User).OrderByDescending(x => x.OccurredAt).Take(20).ToListAsync()
         });
     }

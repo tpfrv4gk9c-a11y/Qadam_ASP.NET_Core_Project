@@ -1,0 +1,30 @@
+@model ReportPage<TeacherSummaryReport>
+@{ ViewData["Title"] = "Есептер — жиынтық"; var r = Model.Report; var t = r.Total; }
+<partial name="_ReportHeader" model="Model" />
+@if (Model.Scope.Courses.Count > 0)
+{
+    <div class="metric-grid">
+        <div class="metric"><b>@t.Enrolled</b><span>Студент (бірегей)</span><small>Кезеңде белсенді: @t.ActiveStudents</small></div>
+        <div class="metric"><b>@ReportMetrics.Format(t.AverageProgress)</b><span>Орташа прогресс</span><small>Аяқтау деңгейі: @ReportMetrics.Format(t.CompletionRate)</small></div>
+        <div class="metric"><b>@ReportMetrics.Format(t.PassRate)</b><span>Тесттен өту деңгейі</span><small>@t.Attempts әрекет · орташа балл @ReportMetrics.Format(t.AverageScore)</small></div>
+        <div class="metric"><b>@t.PendingSubmissions</b><span>Тексерілмеген жұмыс</span><small>Кезеңдегі курс XP: @t.CourseXp</small></div>
+    </div>
+    <partial name="_Chart" model="r.Trend" />
+    <h2>Курстар бойынша</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Курс</th><th>Тіркелген</th><th>Белсенді</th><th>Орт. прогресс</th><th>Аяқтау</th><th>Тест әрекеті</th><th>Өту</th><th>Орт. балл</th><th>Тексерілмеген</th><th>Курс XP</th></tr></thead>
+        <tbody>
+        @foreach (var c in r.Courses)
+        {
+            <tr>
+                <td><a class="text-link inline" asp-action="Progress" asp-route-CourseId="@c.CourseId">@c.Title</a> <span class="status-badge">@c.Status.ToDisplay()</span></td>
+                <td>@c.Enrolled</td><td>@c.ActiveStudents</td><td>@ReportMetrics.Format(c.AverageProgress)</td><td>@ReportMetrics.Format(c.CompletionRate)</td>
+                <td>@c.Attempts</td><td>@ReportMetrics.Format(c.PassRate)</td><td>@ReportMetrics.Format(c.AverageScore)</td><td>@c.PendingSubmissions</td><td>@c.CourseXp</td>
+            </tr>
+        }
+        <tr class="total-row"><td>Барлығы</td><td>@t.Enrolled</td><td>@t.ActiveStudents</td><td>@ReportMetrics.Format(t.AverageProgress)</td><td>@ReportMetrics.Format(t.CompletionRate)</td><td>@t.Attempts</td><td>@ReportMetrics.Format(t.PassRate)</td><td>@ReportMetrics.Format(t.AverageScore)</td><td>@t.PendingSubmissions</td><td>@t.CourseXp</td></tr>
+        </tbody>
+    </table></div>
+    <p class="muted-small">«—» — есептеуге дерек жоқ (бөлгіш 0). «Барлығы» жолында студенттер бірегей саналады; орташа мәндер барлық тіркелу/әрекет бойынша.</p>
+}
+@section Scripts { <partial name="_Scripts" /> }

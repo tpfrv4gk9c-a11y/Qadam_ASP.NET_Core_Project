@@ -1,0 +1,37 @@
+@model ReportPage<CourseProgressReport>
+@{ ViewData["Title"] = "Есептер — курс прогресі"; var r = Model.Report; }
+<partial name="_ReportHeader" model="Model" />
+@if (Model.Scope.Courses.Count > 0)
+{
+    <div class="metric-grid">
+        <div class="metric"><b>@r.Enrollments</b><span>Тіркелу</span><small>@r.DistinctStudents бірегей студент</small></div>
+        <div class="metric"><b>@ReportMetrics.Format(r.AverageProgress)</b><span>Орташа прогресс</span></div>
+        <div class="metric"><b>@ReportMetrics.Format(r.CompletionRate)</b><span>Курс аяқтау деңгейі</span></div>
+    </div>
+    <partial name="_Chart" model="r.Distribution" />
+    @if (r.Rows.Items.Count == 0)
+    {
+        <div class="empty-state"><p>Сүзгі бойынша тіркелу табылмады.</p>@if (Model.Filter.HasAny) { <a class="btn btn-ghost" asp-action="Progress">Сүзгіні тазалау</a> }</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Студент</th><th>Курс</th><th>Прогресс</th><th>Материал</th><th>Статус</th><th>Тіркелген</th><th>Соңғы белсенділік</th></tr></thead>
+            <tbody>
+            @foreach (var row in r.Rows.Items)
+            {
+                <tr>
+                    <td>@row.StudentName</td><td>@row.CourseTitle</td>
+                    <td><div class="progress" role="progressbar" aria-label="@row.StudentName прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)row.Percent)"><i style="width:@row.Percent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>@row.Percent.ToString("0.##")%</td>
+                    <td>@row.Done / @row.Required</td>
+                    <td><span class="status-badge">@ProgressStatus.ToDisplay(row.Status)</span>@if (row.CompletedAt is { } done) { <br /><small class="muted">@done.ToString("dd.MM.yyyy")</small> }</td>
+                    <td>@row.EnrolledAt.ToString("dd.MM.yyyy")</td><td>@(row.LastActivityAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        <partial name="_Pager" model="(Model.Filter, Model.Action, r.Rows.Page, r.Rows.PageCount, r.Rows.Total)" />
+    }
+    <p class="muted-small">Прогресс = аяқталған міндетті жарияланған материал / барлық міндетті жарияланған материал. Тесттер мен тапсырмалар курс аяқталуына кірмейді. «Аяқталған» статусы — тарихи жазба: курс мазмұны кейін өзгерсе де сақталады.</p>
+}
+@section Scripts { <partial name="_Scripts" /> }

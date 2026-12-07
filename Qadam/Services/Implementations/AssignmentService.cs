@@ -1,14 +1,21 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Qadam.Data;
 using Qadam.Models.Assessment;
 using Qadam.Models.Common;
+using Qadam.Options;
 using Qadam.Services.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Interfaces;
 
 namespace Qadam.Services.Implementations;
 
-public sealed class AssignmentService(ApplicationDbContext db, IAnalyticsService analytics) : IAssignmentService
+public sealed class AssignmentService(ApplicationDbContext db, IAnalyticsService analytics, IXpLedger? xpLedger = null, IAchievementService? achievementService = null, IOptions<GamificationOptions>? gamificationOptions = null) : IAssignmentService
 {
+    private readonly IXpLedger _xp = xpLedger ?? XpLedger.CreateDefault(db);
+    private readonly IAchievementService _achievements = achievementService ?? AchievementService.CreateDefault(db);
+    private readonly int _passThreshold = (gamificationOptions?.Value ?? new GamificationOptions()).AssignmentPassThresholdPercent;
+
     public async Task<Submission> SubmitAsync(int assignmentId, string studentId, string? text, string? code, string? repositoryUrl, CancellationToken cancellationToken = default)
     {
         text = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
@@ -54,11 +61,15 @@ public sealed class AssignmentService(ApplicationDbContext db, IAnalyticsService
             db.ChangeTracker.Clear();
             throw BusinessRule.Violation("Тапсырма бұрын жіберілген.");
         }
+        // Тапсырманы жай жіберу XP бермейді, бірақ streak/жетістік көрсеткіштері жаңаруы мүмкін.
+        await GamificationHooks.EvaluateQuietlyAsync(_achievements, studentId, cancellationToken);
         return submission;
     }
 
     public async Task<Submission> GradeAsync(int submissionId, string teacherId, int score, string? feedback, bool revisionRequired, CancellationToken cancellationToken = default)
     {
+        // BEGIN IMMEDIATE: параллель бағалау сұраныстары реттеледі, XP тексеру мен жазу арасында жарыс болмайды.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var submission = await db.Submissions.Include(x => x.Assignment).ThenInclude(x => x.Course)
             .SingleOrDefaultAsync(x => x.Id == submissionId, cancellationToken) ?? throw BusinessRule.Violation("Жауап табылмады.");
         if (submission.Assignment.Course.TeacherId != teacherId) throw new UnauthorizedAccessException("Бұл тапсырманы бағалауға рұқсат жоқ.");
@@ -69,12 +80,19 @@ public sealed class AssignmentService(ApplicationDbContext db, IAnalyticsService
         submission.Score = score;
         submission.Feedback = string.IsNullOrWhiteSpace(feedback) ? null : feedback.Trim();
         submission.GradedById = teacherId;
-        submission.GradedAt = DateTime.UtcNow;
+        var gradedAt = DateTime.UtcNow;
+        submission.GradedAt = gradedAt;
         submission.Status = revisionRequired ? SubmissionStatus.RevisionRequired : SubmissionStatus.Graded;
         // Бірінші бағалау ғана analytics оқиғасын жазады; қайта бағалау оқиғаны қайталамайды.
         await analytics.StageAsync(AnalyticsEventKeys.AssignmentGraded(submission.Id), submission.StudentId, AnalyticsEventTypes.AssignmentGraded,
             "Submission", submission.Id.ToString(), new { assignmentId = submission.AssignmentId, score, maxScore = submission.Assignment.MaxScore, revisionRequired }, cancellationToken);
+        // XP студентке беріледі (бағалаушы оқытушыға емес). Тапсырма бойынша бір рет: алғаш рет қорытынды баға (Graded,
+        // "қайта тапсыру қажет" емес) ≥ шекті пайыз болғанда. Кейінгі қайта бағалау берілген XP-ді алмайды және қайталамайды.
+        if (!revisionRequired && score * 100 >= _passThreshold * submission.Assignment.MaxScore)
+            await _xp.StageAwardAsync(XpRuleCodes.AssignmentPassed, submission.StudentId, submission.AssignmentId, submission.Assignment.CourseId, gradedAt, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await GamificationHooks.EvaluateQuietlyAsync(_achievements, submission.StudentId, cancellationToken);
         return submission;
     }
 }

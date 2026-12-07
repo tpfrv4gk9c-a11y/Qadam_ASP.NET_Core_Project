@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
 using Qadam.Models.Common;
+using Qadam.Services.Analytics;
 using Qadam.ViewModels.Teacher;
 
 namespace Qadam.Areas.Teacher.Controllers;
 
 /// <summary>Оқытушының жиынтық есебі: тек өз курстарының деректері.</summary>
-public sealed class DashboardController(ApplicationDbContext db) : TeacherControllerBase(db)
+public sealed class DashboardController(ApplicationDbContext db, ITeacherReportService reports) : TeacherControllerBase(db)
 {
     public async Task<IActionResult> Index()
     {
@@ -23,6 +24,7 @@ public sealed class DashboardController(ApplicationDbContext db) : TeacherContro
         var percentages = await attempts.Select(x => x.Percentage).ToListAsync();
         return View(new TeacherDashboardViewModel
         {
+            Analytics = courses.Count == 0 ? null : await reports.GetSummaryAsync(UserId, new ReportFilter()),
             Courses = courses,
             Students = await Db.Enrollments.Where(x => x.Course.TeacherId == UserId).Select(x => x.StudentId).Distinct().CountAsync(),
             PendingCount = await pendingQuery.CountAsync(),

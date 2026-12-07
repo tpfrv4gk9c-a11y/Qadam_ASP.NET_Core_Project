@@ -3,14 +3,16 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
+using Qadam.Data.Identity;
 using Qadam.Models.Identity;
+using Qadam.Services.Gamification;
 using Qadam.ViewModels.Account;
 
 namespace Qadam.Controllers;
 
 /// <summary>Профиль тек ағымдағы пайдаланушыға тиесілі: id параметрі қабылданбайды (IDOR мүмкін емес).</summary>
 [Authorize]
-public sealed class ProfileController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, ApplicationDbContext db) : Controller
+public sealed class ProfileController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, ApplicationDbContext db, IGamificationService gamification) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -74,7 +76,9 @@ public sealed class ProfileController(UserManager<ApplicationUser> users, SignIn
             Biography = posted is null ? profile?.Biography : posted.Biography,
             Email = user.Email ?? string.Empty,
             Role = string.Join(", ", roles),
-            CreatedAt = user.CreatedAt
+            CreatedAt = user.CreatedAt,
+            Gamification = roles.Contains(Roles.Student) ? await gamification.GetSummaryAsync(user.Id) : null,
+            LeaderboardAlias = profile?.LeaderboardAlias
         };
     }
 }

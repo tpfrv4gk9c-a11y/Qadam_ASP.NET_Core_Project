@@ -55,13 +55,7 @@ public sealed class DevelopmentSeeder(
         foreach (var seed in SeedCatalog.Courses)
             await SeedCourseAsync(seed, categories[CategorySlugFor(seed.Slug)], teacher.Id, cancellationToken);
 
-        if (!await db.Achievements.AnyAsync(cancellationToken))
-        {
-            db.Achievements.AddRange(
-                new Achievement { Code = "FIRST_COURSE", Name = "Алғашқы қадам", Description = "Бірінші курсқа тіркелу." },
-                new Achievement { Code = "FIRST_TEST", Name = "Білім сынағы", Description = "Бірінші тестті аяқтау." });
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        // Жетістіктер анықтамалығы StartupTasks-та барлық ортада AchievementCatalog.SyncAsync арқылы жасалады.
     }
 
     private static string CategorySlugFor(string courseSlug) => courseSlug switch

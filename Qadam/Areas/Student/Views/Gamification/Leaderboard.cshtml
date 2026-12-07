@@ -1,0 +1,76 @@
+@model LeaderboardViewModel
+@{
+    ViewData["Title"] = "Рейтинг";
+    var r = Model.Result;
+    string ScopeValue(LeaderboardScope s) => s switch { LeaderboardScope.Week => "week", LeaderboardScope.Course => "course", _ => "all" };
+}
+<div class="dashboard-heading"><div><span class="eyebrow">GAMIFICATION</span><h1>Рейтинг</h1></div><a class="btn btn-ghost" asp-action="Achievements">Жетістіктер</a></div>
+<nav class="tabs" aria-label="Рейтинг түрі">
+    <a asp-action="Leaderboard" asp-route-scope="all" aria-current="@(r.Scope == LeaderboardScope.AllTime ? "page" : null)">Барлық уақыт</a>
+    <a asp-action="Leaderboard" asp-route-scope="week" aria-current="@(r.Scope == LeaderboardScope.Week ? "page" : null)">Осы апта</a>
+    @if (r.Courses.Count > 0) { <a asp-action="Leaderboard" asp-route-scope="course" aria-current="@(r.Scope == LeaderboardScope.Course ? "page" : null)">Курс бойынша</a> }
+</nav>
+@if (r.Scope == LeaderboardScope.Course)
+{
+    <div class="filter-panel"><form method="get" asp-action="Leaderboard"><input type="hidden" name="scope" value="course" />
+        <label>Курс <select name="courseId">@foreach (var c in r.Courses) { <option value="@c.Id" selected="@(c.Id == r.CourseId)">@c.Title</option> }</select></label>
+        <div class="filter-actions"><button class="btn btn-small" type="submit">Көрсету</button></div>
+    </form></div>
+    <p class="muted-small">Тек осы курсқа тіркелген студенттер және тек осы курста жиналған XP.</p>
+}
+@if (r.Scope == LeaderboardScope.Week && r.WeekStartUtc is { } ws) { <p class="muted-small">Апта дүйсенбіден басталады (@ws.ToString("dd.MM.yyyy HH:mm") UTC бастап).</p> }
+
+<section class="panel">
+    <form method="post" asp-action="LeaderboardPreference" class="inline-form">
+        @if (r.CurrentUserOptedIn)
+        {
+            <input type="hidden" name="optIn" value="false" />
+            <span>Сіз рейтингке қатысасыз. Басқалар тек көрсетілетін атыңызды, деңгейіңізді және XP-іңізді көреді.</span>
+            <button class="btn btn-small btn-ghost" type="submit">Рейтингтен шығу</button>
+        }
+        else
+        {
+            <input type="hidden" name="optIn" value="true" />
+            <span>Сіз рейтингте көрсетілмейсіз (әдепкі бойынша). Қатысу — өз таңдауыңыз; email ешқашан көрсетілмейді.</span>
+            <button class="btn btn-small" type="submit">Рейтингке қосылу</button>
+        }
+    </form>
+</section>
+@if (r.Current is { } me)
+{
+    <div class="notice success" role="status">Сіздің орныңыз: <b>#@me.Rank</b> / @r.Participants · @me.Xp XP</div>
+}
+else if (r.CurrentUserOptedIn)
+{
+    <p class="muted-small">Бұл рейтингте әзірге XP-іңіз жоқ.</p>
+}
+@if (r.Rows.Count == 0)
+{
+    <div class="empty-state"><p>Бұл рейтингте әзірге қатысушы жоқ. Рейтинг тек өз еркімен қосылған студенттердің нақты XP-інен құралады.</p></div>
+}
+else
+{
+    <div class="table-wrap"><table class="leader-table">
+        <thead><tr><th>Орын</th><th>Студент</th><th>Деңгей</th><th>XP</th></tr></thead>
+        <tbody>
+        @foreach (var row in r.Rows)
+        {
+            <tr class="@(row.Rank <= 3 ? $"top-{row.Rank}" : null) @(row.IsCurrentUser ? "me" : null)">
+                <td><span class="rank">@row.Rank</span></td>
+                <td><span class="avatar-initials" aria-hidden="true">@row.Initials</span>@row.DisplayName @if (row.IsCurrentUser) { <span class="status-badge">Сіз</span> }</td>
+                <td>@row.Level</td><td><b>@row.Xp</b></td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    @if (r.PageCount > 1)
+    {
+        <nav class="pagination" aria-label="Беттер">
+            @for (var p = 1; p <= r.PageCount; p++)
+            {
+                <a class="@(p == r.Page ? "active" : null)" aria-current="@(p == r.Page ? "page" : null)" asp-action="Leaderboard" asp-route-scope="@ScopeValue(r.Scope)" asp-route-courseId="@r.CourseId" asp-route-page="@p">@p</a>
+            }
+        </nav>
+    }
+}
+<p class="muted-small">Тең XP болса — сол XP-ке ертерек жеткен студент жоғары тұрады.</p>

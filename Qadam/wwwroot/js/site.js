@@ -13,7 +13,16 @@
       const dark = root.classList.contains('dark');
       localStorage.setItem('qadam-theme', dark ? 'dark' : 'light');
       button.setAttribute('aria-pressed', String(dark));
+      document.dispatchEvent(new CustomEvent('qadam:theme', { detail: { dark } }));
     });
+  });
+
+  // Gamification хабарламалары: жабу батырмасы және 8 секундтан кейін автоматты жасыру (мәтін сервер рендерлеген).
+  document.querySelectorAll('[data-toast]').forEach((toast) => {
+    const hide = () => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); };
+    const close = toast.querySelector('[data-toast-close]');
+    if (close) close.addEventListener('click', hide);
+    setTimeout(hide, 8000);
   });
 
   const menuToggle = document.getElementById('menuToggle');

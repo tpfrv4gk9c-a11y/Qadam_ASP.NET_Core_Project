@@ -6,15 +6,15 @@
 ## Журнал (соңғы жаңарту: 2026-12-07)
 | Өріс | Мәні |
 |---|---|
-| Қазіргі жұмыс | Phase 01 аяқталды. Келесі: Phase 02 (Gamification & Analytics) — [phase-02-handoff.md](phase-02-handoff.md) |
-| Соңғы build | `dotnet build Qadam.slnx -c Release` → 0 warning, 0 error (Debug та таза) |
-| Соңғы тест | `dotnet test Qadam.slnx -c Release` → **63 passed, 0 failed, 0 skipped** |
-| Браузер E2E | `tools/browser-e2e/run.mjs` → 27/27 қадам, JS/console қатесі және 5xx жоқ |
-| Migration | `InitialCreate`, `Phase01Hardening`; `has-pending-model-changes` → өзгеріс жоқ; dev DB-ға қолданылды |
+| Қазіргі жұмыс | Phase 01 және Phase 02 аяқталды ([phase-02-report.md](phase-02-report.md)). Келесі: Phase 03 (AI) — [phase-03-handoff.md](phase-03-handoff.md) |
+| Соңғы build | `dotnet build` Debug және Release → 0 warning, 0 error |
+| Соңғы тест | `dotnet test Qadam.slnx` Debug және Release → **110 passed, 0 failed, 0 skipped** (Phase 01: 63, Phase 02: 47) |
+| Браузер E2E | `phase02.mjs` (таза база) → 35 қадам, 38/38 тексеріс; `run.mjs` (Phase 01, қайта) → 27 қадам; JS/console қатесі және 5xx жоқ |
+| Migration | `InitialCreate`, `Phase01Hardening`, `Phase02GamificationAnalytics`; `has-pending-model-changes` → өзгеріс жоқ; dev DB-ға backup-тан кейін қолданылды |
 | Тәуелділік аудиті | `dotnet list package --vulnerable --include-transitive` → осал пакет жоқ |
-| `git diff --check` | Таза (tracked файлдар); жаңа файлдарда trailing whitespace жоқ |
+| `git diff --check` | Таза (тек CRLF ескертулері) |
 | Кедергілер | Жоқ. Commit/push жасалмаған (пайдаланушы талабы бойынша) |
-| Келесі нақты әрекет | Пайдаланушы өзгерістерді қарап, commit жасайды; содан кейін Phase 02 |
+| Келесі нақты әрекет | Пайдаланушы Phase 02 өзгерістерін қарап, commit жасайды; содан кейін Phase 03 |
 
 ### Аяқталған блоктар (хронология)
 1. Бастапқы тексеру: Git root `Qadam_ASP.NET_Core_Project/`, бір commit `41ea0f6`; Codex өзгерістері uncommitted; dev DB 6/18/36/12/60/6, 1 migration.
@@ -28,10 +28,21 @@
 9. Нақты dev DB-да migration + seed + үш рөлмен smoke; оқшауланған DB-да браузер E2E, 18 скриншот.
 10. Release build, аудит, құжаттама.
 
+**Phase 02 (2026-12-07):**
+11. Dev DB backup → `Phase02GamificationAnalytics` migration (`CourseCompletions`, XP/профиль/жетістік бағандары, индекстер) → dev DB-ға қолданылды.
+12. `Services/Gamification`: XpLedger (оқу әрекетімен бір транзакцияда), LearningClock, Streak, 17 жетістік каталогы, Leaderboard, GamificationService, XpReconciliation.
+13. Progress/Test/Assignment сервистеріне XP қосылды (ескі тесттер өзгертілмеді — міндетті емес конструктор параметрлері).
+14. `Services/Analytics`: TeacherReportService (5 есеп, CSV), AdminAnalyticsService, ReportMetrics.
+15. UI: Student (dashboard, жетістіктер, XP тарихы, рейтинг, профиль, хабарламалар), Teacher есептері + Chart.js (жергілікті), Admin аналитика + ledger тұтастығы.
+16. +47 тест (барлығы 110), Phase 02 браузер E2E + 22 скриншот; мобильді grid қатесі табылып түзетілді.
+17. Құжаттама: xp-rules, gamification, analytics, phase-02-report, phase-03-handoff + бар құжаттар жаңартылды.
+
 ### Өзгертілген / жаңа файлдар (қысқаша)
 - Өзгертілген (tracked): `Program.cs`, `Qadam.csproj`, `README.md`, `Controllers/HomeController.cs`, `Views/Home/{Index,Games,Assistant}.cshtml`, `Views/Shared/_Layout.cshtml`, `Views/_ViewImports.cshtml`, `wwwroot/js/site.js`.
 - Жойылған (tracked): `Views/Home/{Courses,Login,Register}.cshtml` — нақты `Views/Courses`, `Views/Account` беттерімен ауыстырылды; ескі URL-дер 301 redirect.
 - Жаңа: `Areas/**`, `Controllers/{Account,Courses,Profile}Controller.cs`, `Data/**`, `Infrastructure/**`, `Migrations/**`, `Models/**`, `Options/**`, `Services/**`, `ViewModels/**`, `Views/{Account,Courses,Profile}/**`, `Views/Shared/{_AuthLayout,_DashboardLayout,_LessonContent}.cshtml`, `Tests/**`, `docs/**`, `tools/browser-e2e/**`, `wwwroot/css/app.css`, `wwwroot/favicon.svg`, `appsettings*.json`, `global.json`, `.config/dotnet-tools.json`, `.gitignore`, `Qadam.slnx`.
+
+- Phase 02 жаңа: `Services/Gamification/**`, `Services/Analytics/**`, `Options/GamificationOptions.cs`, `Models/Learning/CourseCompletion.cs`, `Migrations/20261207183213_Phase02GamificationAnalytics*`, Student/Admin `GamificationController`, Teacher `ReportsController`, сәйкес View-лер, `ViewComponents/GamificationToastsViewComponent.cs`, `Views/Shared/{_Icon,_LevelCard}.cshtml`, `ViewModels/{Student/GamificationViewModels,Teacher/ReportViewModels}.cs`, `wwwroot/js/charts.js`, `wwwroot/lib/chartjs/**`, 5 тест файлы + `GamificationKit`, `tools/browser-e2e/phase02.mjs`, `docs/screenshots/phase-02/**`.
 
 ## Университет тапсырмасы: "23. AI және ойындандыруы бар әмбебап білім беру платформасы"
 
@@ -45,8 +56,8 @@
 | Тесттер | COMPLETE | `Services/Implementations/TestService.cs`, `Areas/Teacher/Controllers/TestsController.cs`, `Areas/Student/Controllers/TestsController.cs`; `TestIntegrityTests` (8), `TestServiceTests` (4) |
 | Тапсырмалар | COMPLETE | `Services/Implementations/AssignmentService.cs`, Teacher/Student `AssignmentsController`; `LearningAndAssignmentTests`, `AssignmentEdit_CannotLowerMaxScoreBelowGivenGrade` |
 | AI | MISSING (Phase 03) | Тек схема (`Recommendation`, `AiAnalysis`) және адал placeholder `Views/Home/Assistant.cshtml`; жалған чат жоқ (MOCK емес) |
-| XP және жетістіктер | MISSING (Phase 02) | Тек схема (`XpEvent`, `Achievement`, `UserAchievement`) + жетістік анықтамалығы seed-те; `Views/Home/Games.cshtml` — адал placeholder |
-| Талдау (analytics) | PARTIAL | `AnalyticsEvent` нақты әрекеттерден атомарлы жазылады (`AnalyticsService`); есеп беттері — Phase 02 |
+| XP және жетістіктер | COMPLETE | `Services/Gamification/*`, Student `GamificationController`; `GamificationTests` (21), `GamificationConcurrencyTests` (4), E2E |
+| Талдау (analytics) | COMPLETE | `Services/Analytics/*`, Teacher `ReportsController`, Admin dashboard; `AnalyticsReportTests` (9), `Phase02IntegrationTests` |
 
 ### Міндетті AI функциялары
 | Функция | Статус | Ескерту |
@@ -57,17 +68,19 @@
 ### Ойындандыру талабы (сервер жағында, нақты әрекеттермен байланысты)
 | Талап | Статус | Ескерту |
 |---|---|---|
-| XP нақты оқу әрекеттерінен, серверде | MISSING (Phase 02) | Негізі дайын: idempotent `AnalyticsEvent` (кілттер, транзакция шекаралары) |
-| Клиенттегі жалған XP жоқ | COMPLETE | `wwwroot/js/site.js` — тек UI көмекшілері; басты беттегі "+24 ұпай" алынды |
+| XP нақты оқу әрекеттерінен, серверде | COMPLETE | `XpLedger` оқу әрекетімен бір транзакцияда; клиент мәні қабылданбайды; `ParallelResourceCompletion_...`, `LeaderboardPreference_RequiresCsrf_AndIgnoresOverpostedFields` |
+| Клиенттегі жалған XP жоқ | COMPLETE | `wwwroot/js/site.js` — тек UI көмекшілері; `/Home/Games` сомаларды конфигурациядан көрсетеді |
+| Деңгей, жетістіктер, streak, рейтинг | COMPLETE | `LevelInfo`, `AchievementService`, `StreakService`, `LeaderboardService` |
+| Апталық мақсаттар (міндетті емес) | MISSING | Әдейі қалдырылды |
 
 ### Міндетті есептер
 | Есеп | Статус | Дәлел |
 |---|---|---|
-| 1. Курс прогресі | COMPLETE | `ProgressService.GetCourseProgressAsync/GetCoursesProgressAsync`; Student dashboard, Teacher `Courses/Students` |
-| 2. Тест нәтижелері | COMPLETE | Student `Tests/History`, `Tests/Result`; Teacher dashboard орташа балл |
-| 3. Студент белсенділігі | PARTIAL | Оқиғалар `AnalyticsEvents`-те жиналады; арнайы есеп беті — Phase 02 |
-| 4. XP және жетістіктер | MISSING (Phase 02) | — |
-| 5. Оқытушының жиынтық есебі | PARTIAL | Teacher dashboard (курстар, студенттер, тексерілмеген жұмыстар, орташа балл) + Students беті; толық есеп — Phase 02 |
+| 1. Курс прогресі | COMPLETE | `/Teacher/Reports/Progress`; `ProgressService`; `CourseProgress_ComputesCompletionAndAverageProgress` |
+| 2. Тест нәтижелері | COMPLETE | `/Teacher/Reports/Tests` (snapshot, сұрақ қателері); Student `Tests/History` |
+| 3. Студент белсенділігі | COMPLETE | `/Teacher/Reports/Activity` (тренд + heatmap); `StudentActivity_CountsOnlyStudentActions_NotTeacherGrading` |
+| 4. XP және жетістіктер | COMPLETE | `/Teacher/Reports/Xp`; Student XP тарихы, жетістіктер |
+| 5. Оқытушының жиынтық есебі | COMPLETE | `/Teacher/Reports`; `Summary_UsesDistinctStudentsInTotal`. Барлық есепте CSV + кестелік балама |
 
 ### Қорғау сценарийі
 | Қадам | Статус |
@@ -77,7 +90,7 @@
 | Материалды ашады | COMPLETE (E2E 17–18) |
 | Тест тапсырады | COMPLETE (E2E 19–20) |
 | AI қателерді талдайды | MISSING (Phase 03) |
-| XP беріледі | MISSING (Phase 02) |
+| XP беріледі | COMPLETE (Phase 02 E2E, скриншоттар phase-02/02–05) |
 | Оқытушы dashboard көреді | COMPLETE (E2E 24, скриншот 14) |
 
 ## Phase 01 функциялары (егжей-тегжейлі)
@@ -106,4 +119,21 @@
 | Desktop/mobile, light/dark | COMPLETE (Chrome) / UNVERIFIED (Safari, Firefox, нақты құрылғылар) | Браузер E2E, скриншоттар 15–18 |
 | Қолжетімділік (screen reader) | UNVERIFIED | `aria-*` атрибуттары бар, бірақ құралмен тексерілмеген |
 
-**BROKEN:** жоқ. **MOCK:** жоқ (бұрынғы жалған статистика, AI чат және XP алынды).
+## Phase 02 функциялары
+| Функция | Статус | Дәлел |
+|---|---|---|
+| XP 4 ережесі, бір рет, транзакцияда | COMPLETE | `GamificationTests`, E2E 0→10→70→100→140 |
+| Immutable ledger + 2 UNIQUE | COMPLETE | `XpLedger_IsImmutable`, `Database_RejectsDuplicateAwardForSameRuleAndSource` |
+| Concurrency, SQLite busy → 503 | COMPLETE | `GamificationConcurrencyTests` (4), `BusinessExceptionFilter.IsDatabaseBusy` |
+| Reconciliation / backfill | COMPLETE | `Reconciliation_*` (3), `Admin_SeesReadOnlyIntegrity_AndReconcileIsIdempotent` |
+| Деңгей + level-up хабарламасы | COMPLETE | `Level_Formula_IsCentral` (5), `LevelUpNotification_IsAcknowledgedOnlyOnce` |
+| 17 жетістік + хабарламалар | COMPLETE | `AchievementCatalog_SyncIsIdempotent_AndHas17Codes`, `AchievementToast_IsShownOnce` |
+| Streak (уақыт белдеуі) | COMPLETE | `Streak_UsesConfiguredTimeZoneForDayBoundaries` |
+| Рейтинг (opt-in, 3 ая) | COMPLETE | `Leaderboard_*` (2), `LeaderboardPreference_DefaultsOff_RejectsEmailAlias` |
+| Курс аяқталуы | COMPLETE | `CompletingAllRequiredMaterials_CompletesCourseOnce_AndAwardsCourseXp` |
+| Teacher 5 есеп, CSV, оқшаулау | COMPLETE | `AnalyticsReportTests` (9), `TeacherReports_RenderForOwnCourses_404ForForeign_AndExportSafeCsv` |
+| Графиктер (Chart.js жергілікті, light/dark, кестелік балама) | COMPLETE (Chrome) | E2E, скриншоттар 11–15, 21–22 |
+| Admin аналитика + ledger тұтастығы | COMPLETE | E2E, скриншоттар 16–17 |
+| Апталық мақсаттар | MISSING (міндетті емес) | — |
+
+**BROKEN:** жоқ. **MOCK:** жоқ (барлық XP, жетістік, рейтинг және график нақты DB деректерінен).

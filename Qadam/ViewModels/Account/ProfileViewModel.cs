@@ -9,6 +9,10 @@ public sealed class ProfileViewModel
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+
+    // Тек көрсету үшін (POST-та байланыстырылмайды — ProfileController бұл өрістерді әрқашан серверде қайта есептейді).
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public Qadam.Services.Gamification.GamificationSummary? Gamification { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public string? LeaderboardAlias { get; set; }
 }
 
 public sealed class ChangePasswordViewModel

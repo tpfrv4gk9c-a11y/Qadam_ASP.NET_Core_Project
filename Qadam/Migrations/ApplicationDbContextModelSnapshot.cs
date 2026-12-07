@@ -277,6 +277,8 @@ namespace Qadam.Migrations
                     b.HasIndex("EventKey")
                         .IsUnique();
 
+                    b.HasIndex("EventType", "OccurredAt");
+
                     b.HasIndex("UserId", "OccurredAt");
 
                     b.ToTable("AnalyticsEvents");
@@ -654,6 +656,11 @@ namespace Qadam.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -667,10 +674,24 @@ namespace Qadam.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("IconKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Threshold")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
@@ -698,6 +719,9 @@ namespace Qadam.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SeenAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -712,6 +736,8 @@ namespace Qadam.Migrations
                     b.HasIndex("UserId", "AchievementId")
                         .IsUnique();
 
+                    b.HasIndex("UserId", "SeenAt");
+
                     b.ToTable("UserAchievements");
                 });
 
@@ -719,6 +745,9 @@ namespace Qadam.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CourseId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
@@ -762,7 +791,14 @@ namespace Qadam.Migrations
                     b.HasIndex("EventKey")
                         .IsUnique();
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("CourseId", "OccurredAt");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.HasIndex("UserId", "RuleCode", "SourceId")
+                        .IsUnique();
 
                     b.ToTable("XpEvents");
                 });
@@ -853,6 +889,9 @@ namespace Qadam.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("AcknowledgedLevel")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("AvatarPath")
                         .HasMaxLength(260)
                         .HasColumnType("TEXT");
@@ -863,6 +902,13 @@ namespace Qadam.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("LeaderboardAlias")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("LeaderboardOptIn")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
@@ -971,6 +1017,41 @@ namespace Qadam.Migrations
                         .IsUnique();
 
                     b.ToTable("CourseCategories");
+                });
+
+            modelBuilder.Entity("Qadam.Models.Learning.CourseCompletion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RequiredResourcesAtCompletion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId", "CompletedAt");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("CourseCompletions");
                 });
 
             modelBuilder.Entity("Qadam.Models.Learning.Enrollment", b =>
@@ -1371,11 +1452,18 @@ namespace Qadam.Migrations
 
             modelBuilder.Entity("Qadam.Models.Gamification.XpEvent", b =>
                 {
+                    b.HasOne("Qadam.Models.Learning.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Qadam.Models.Identity.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Course");
 
                     b.Navigation("User");
                 });
@@ -1408,6 +1496,25 @@ namespace Qadam.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("Qadam.Models.Learning.CourseCompletion", b =>
+                {
+                    b.HasOne("Qadam.Models.Learning.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qadam.Models.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Qadam.Models.Learning.Enrollment", b =>

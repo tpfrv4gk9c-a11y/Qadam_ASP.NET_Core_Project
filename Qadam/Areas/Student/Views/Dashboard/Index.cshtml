@@ -1,12 +1,39 @@
 @model StudentDashboardViewModel
-@{ ViewData["Title"] = "Оқу тақтасы"; }
+@{
+    ViewData["Title"] = "Оқу тақтасы";
+    var g = Model.Gamification;
+    var inProgress = Model.Courses.Where(c => !Model.IsCompleted(c)).ToList();
+    var completed = Model.Courses.Where(Model.IsCompleted).ToList();
+    string[] dayNames = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"];
+}
 <div class="dashboard-heading"><div><span class="eyebrow">STUDENT</span><h1>Оқу тақтасы</h1></div><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
+
+@if (g is not null)
+{
+    <partial name="_LevelCard" model="g.Level" />
+    <div class="metric-grid">
+        <div class="metric"><div class="metric-head"><span>Барлық XP</span><partial name="_Icon" model="@("bolt")" /></div><b>@g.Level.TotalXp</b><small>Осы апта: +@g.WeeklyXp XP</small></div>
+        <div class="metric"><div class="metric-head"><span>Деңгей</span><partial name="_Icon" model="@("arrow-up")" /></div><b>@g.Level.Level</b><small>Келесі деңгейге @g.Level.XpToNextLevel XP</small></div>
+        <div class="metric"><div class="metric-head"><span>Қатарынан күн</span><partial name="_Icon" model="@("flame")" /></div><b>@g.Streak.Current</b><small>Ең ұзақ: @g.Streak.Longest күн · белсенді күн: @g.Streak.ActiveDays</small></div>
+        <div class="metric"><div class="metric-head"><span>Жетістіктер</span><partial name="_Icon" model="@("trophy")" /></div><b>@g.AchievementsUnlocked / @g.AchievementsTotal</b><small><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="Achievements">Барлығын көру</a></small></div>
+    </div>
+}
+
+@if (Model.NextAction is { } next)
+{
+    <section class="panel next-action">
+        <div><span class="eyebrow">КЕЛЕСІ ҚАДАМ</span><h3>@next.Title</h3><p>@next.Description</p></div>
+        <a class="btn" asp-area="@next.Area" asp-controller="@next.Controller" asp-action="@next.Action" asp-route-id="@next.RouteId">Бастау</a>
+    </section>
+}
+
 <div class="metric-grid">
     <div class="metric"><b>@Model.Courses.Count</b><span>Тіркелген курс</span></div>
     <div class="metric"><b>@Model.CompletedCourses</b><span>Аяқталған курс</span></div>
     <div class="metric"><b>@Model.CompletedResources</b><span>Аяқталған сабақ</span></div>
     <div class="metric"><b>@Model.PassedAttempts / @Model.CompletedAttempts</b><span>Өткен / тапсырған тест</span></div>
 </div>
+
 <h2>Курстарым</h2>
 @if (Model.Courses.Count == 0)
 {
@@ -14,18 +41,39 @@
 }
 else
 {
-    <div class="card-grid">
-        @foreach (var c in Model.Courses)
-        {
-            <article class="panel">
-                <span class="status-badge">@(c.Progress >= 100 ? "Аяқталды" : $"{c.Progress:0.##}%")</span>
-                <h3>@c.Title</h3>
-                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
-                <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Жалғастыру →</a>
-            </article>
-        }
-    </div>
+    @if (inProgress.Count > 0)
+    {
+        <div class="section-title"><h3>Оқылып жатқан (@inProgress.Count)</h3></div>
+        <div class="card-grid">
+            @foreach (var c in inProgress)
+            {
+                <article class="panel">
+                    <span class="status-badge">@($"{c.Progress:0.##}%")</span>
+                    <h3>@c.Title</h3>
+                    <div class="progress" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
+                    <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Жалғастыру →</a>
+                </article>
+            }
+        </div>
+    }
+    @if (completed.Count > 0)
+    {
+        <div class="section-title"><h3>Аяқталған (@completed.Count)</h3></div>
+        <div class="card-grid">
+            @foreach (var c in completed)
+            {
+                <article class="panel">
+                    <span class="status-badge">Аяқталды</span>
+                    <h3>@c.Title</h3>
+                    <div class="progress" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
+                    <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Курсқа өту →</a>
+                </article>
+            }
+        </div>
+    }
+    <p class="muted-small">Курс аяқталуы тек міндетті жарияланған материалдар бойынша есептеледі; тесттер мен тапсырмалар курс прогресіне кірмейді, бірақ өз XP-ін береді.</p>
 }
+
 <div class="two-column">
     <section>
         <h2>Соңғы тест нәтижелері</h2>
@@ -53,6 +101,49 @@ else
         @if (Model.PendingAssignments.Count == 0 && Model.RecentSubmissions.Count == 0) { <p class="muted">Тапсырмалар жоқ.</p> }
     </section>
 </div>
+
+@if (g is not null)
+{
+    <div class="two-column">
+        <section>
+            <div class="section-title"><h2>Соңғы XP</h2><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="History">Толық тарих →</a></div>
+            @if (g.RecentXp.Count == 0) { <p class="muted">Әзірге XP жоқ. Бірінші материалды аяқтаңыз.</p> }
+            @foreach (var x in g.RecentXp)
+            {
+                <div class="list-row"><span>@x.Reason <small class="muted">· @(x.SourceTitle ?? x.CourseTitle ?? "—")</small></span><b class="xp-plus">+@x.Points XP</b></div>
+            }
+        </section>
+        <section>
+            <h2>Соңғы 7 күн</h2>
+            <div class="panel">
+                <div class="week-strip" role="list" aria-label="Соңғы 7 күндегі белсенділік">
+                    @foreach (var d in g.Streak.Last7Days)
+                    {
+                        var label = dayNames[((int)d.Date.DayOfWeek + 6) % 7];
+                        <span role="listitem" title="@d.Date.ToString("dd.MM.yyyy"): @d.Actions әрекет"><i class="@(d.Actions > 0 ? "on" : null) @(d.Date == g.Streak.Today ? "today" : null)">@(d.Actions > 0 ? d.Actions.ToString() : "")</i>@label</span>
+                    }
+                </div>
+                <p class="muted-small">Күн шекарасы: @g.Streak.TimeZoneLabel. Кешегі қатар бүгін күн аяқталғанша сақталады.</p>
+                <div class="kv"><span>Осы аптадағы XP</span><b>+@g.WeeklyXp</b></div>
+                <div class="kv"><span>Рейтингтегі орын</span><b>@(g.AllTimeRank is { } rank ? $"#{rank.Rank}" : g.LeaderboardOptIn ? "әзірге XP жоқ" : "қатыспайсыз")</b></div>
+                @if (!g.LeaderboardOptIn) { <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтингке қосылу →</a> }
+            </div>
+        </section>
+    </div>
+    <div class="two-column">
+        <section>
+            <h2>Жаңа жетістіктер</h2>
+            @if (g.RecentAchievements.Count == 0) { <p class="muted">Әзірге ашылған жетістік жоқ.</p> }
+            <div class="stack">@foreach (var a in g.RecentAchievements) { <partial name="~/Areas/Student/Views/Gamification/_AchievementCard.cshtml" model="a" /> }</div>
+        </section>
+        <section>
+            <h2>Келесі жетістік</h2>
+            @if (g.NextAchievement is { } na) { <partial name="~/Areas/Student/Views/Gamification/_AchievementCard.cshtml" model="na" /> }
+            else { <p class="muted">Барлық жетістік ашылды!</p> }
+        </section>
+    </div>
+}
+
 <h2>Соңғы оқу әрекеттері</h2>
 @if (Model.RecentEvents.Count == 0) { <p class="muted">Әрекеттер әлі жоқ.</p> }
 else

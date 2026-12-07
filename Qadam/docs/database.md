@@ -10,9 +10,13 @@
 |---|---|
 | `20261207164458_InitialCreate` | Codex құрған бастапқы схема (Identity + LMS + Phase 02/03 кестелері) |
 | `20261207171322_Phase01Hardening` | `TestAttempts`-ке snapshot бағандары: `TestTitleSnapshot`, `PassingPercentageSnapshot`, `TimeLimitMinutesSnapshot`, `QuestionsSnapshotJson`; бұрынғы жолдар `Tests` кестесінен толтырылады (backfill) |
+| `20261207183213_Phase02GamificationAnalytics` | Жаңа `CourseCompletions` кестесі; `XpEvents.CourseId` (FK → Courses, Restrict); `UserProfiles`: `LeaderboardOptIn` (әдепкі false), `LeaderboardAlias`, `AcknowledgedLevel` (әдепкі 1); `UserAchievements.SeenAt`; `Achievements`: `Category`, `IconKey`, `IsActive`, `SortOrder`, `Threshold`; индекстер — төменде |
 
 Тексеру: `dotnet ef migrations has-pending-model-changes` → *No changes have been made to the model since the last migration.*
 Бар dev базаға `Phase01Hardening` 2026-12-07 күні деректер жоғалмай қолданылды (алдын ала WAL/SHM-мен бірге backup жасалды).
+`Phase02GamificationAnalytics` 2026-12-07 күні бар dev базаға алдын ала backup жасалып қолданылды: пайдаланушылар (3), курстар (6), профильдер (3) саны өзгерген жоқ; кейінгі іске қосуда 2 ескі жетістік жазбасы 17-ге дейін синхрондалды, Development reconciliation `+0` нәтиже берді (dev базада тарихи прогресс/attempt жоқ); беттер 200, логта `fail:` жоқ. Тарихи деректерді backfill ету тесттермен тексерілген (`Reconciliation_*`). Таза (бос) базада да `migrate → seed → sync` тексерілді.
+
+**Белгілі ескерту:** SQLite `ALTER TABLE ADD CONSTRAINT`-ты қолдамайды, сондықтан EF `XpEvents`-ке FK қосу үшін кестені қайта құрады (rebuild) және бұл қадам migration транзакциясынан тыс орындалатыны туралы ескертеді. Сол себепті **migration алдында базаның (WAL/SHM-мен бірге) backup-ы міндетті**; Production-да қызметті тоқтатып қолданыңыз.
 
 ## ER-диаграмма (Phase 01 негізгі кестелері)
 ```mermaid
@@ -147,9 +151,9 @@ erDiagram
         datetime OccurredAt
     }
 ```
-Phase 02/03 кестелері (`XpEvents`, `Achievements`, `UserAchievements`, `Recommendations`, `AiAnalyses`) схемада бар, бірақ Phase 01 логикасы оларға жазбайды (тек `Achievements` анықтамалығы seed-те толтырылады).
+Phase 02 кестелерінің диаграммасы: [gamification.md](gamification.md#er-диаграмма-phase-02-бөлігі). Phase 03 кестелері (`Recommendations`, `AiAnalyses`) схемада бар, логикасы жоқ.
 
-## Барлық кестелер (27 + 2 қызметтік)
+## Барлық кестелер (28 + 2 қызметтік)
 Барлық кестеде PK — `Id` (`int` autoincrement; Identity кестелерінде `string` GUID немесе composite key).
 
 | Кесте | FK (→ кесте, delete behavior) | Ескерту |
@@ -174,9 +178,10 @@ Phase 02/03 кестелері (`XpEvents`, `Achievements`, `UserAchievements`, 
 | `Assignments` | CourseId → Courses (Restrict), TopicId → Topics (SetNull) | |
 | `Submissions` | AssignmentId → Assignments, StudentId / GradedById → AspNetUsers (Restrict) | (AssignmentId, StudentId, Revision) UNIQUE; CHECK Score ≥ 0 |
 | `AnalyticsEvents` | UserId → AspNetUsers (Restrict) | EventKey UNIQUE; index (UserId, OccurredAt) |
-| `XpEvents` *(Phase 02)* | UserId → AspNetUsers (Restrict) | EventKey UNIQUE |
-| `Achievements` *(Phase 02)* | — | Code UNIQUE; анықтамалық seed-те |
-| `UserAchievements` *(Phase 02)* | UserId → AspNetUsers, AchievementId → Achievements (Restrict) | (UserId, AchievementId) UNIQUE |
+| `XpEvents` *(Phase 02)* | UserId → AspNetUsers (Restrict), CourseId → Courses (Restrict, nullable) | EventKey UNIQUE; (UserId, RuleCode, SourceId) UNIQUE; index (UserId, OccurredAt), (CourseId, OccurredAt), (OccurredAt); immutable |
+| `Achievements` *(Phase 02)* | — | Code UNIQUE; анықтамалық `AchievementCatalog.SyncAsync` арқылы (барлық ортада) |
+| `UserAchievements` *(Phase 02)* | UserId → AspNetUsers, AchievementId → Achievements (Restrict) | (UserId, AchievementId) UNIQUE; index (UserId, SeenAt) |
+| `CourseCompletions` *(Phase 02)* | CourseId → Courses, StudentId → AspNetUsers (Restrict) | (StudentId, CourseId) UNIQUE; index (CourseId, CompletedAt) |
 | `Recommendations` *(Phase 03)* | UserId → AspNetUsers (Restrict), CourseId → Courses (SetNull) | |
 | `AiAnalyses` *(Phase 03)* | UserId → AspNetUsers (Restrict), TestAttemptId → TestAttempts (SetNull) | |
 | `__EFMigrationsHistory`, `__EFMigrationsLock` | — | EF Core қызметтік кестелері |
@@ -195,7 +200,11 @@ Phase 02/03 кестелері (`XpEvents`, `Achievements`, `UserAchievements`, 
 | `AttemptAnswers` | `(TestAttemptId, QuestionId)` UNIQUE | Бір сұраққа бір жауап |
 | `Submissions` | `(AssignmentId, StudentId, Revision)` UNIQUE; `CHECK (Score IS NULL OR Score >= 0)` | Нұсқа тарихы, теріс балл жоқ; `Score ≤ MaxScore` сервисте тексеріледі |
 | `AnalyticsEvents`, `XpEvents` | `EventKey` UNIQUE | Оқиғалар қайталанбайды (idempotency) |
+| `XpEvents` | `(UserId, RuleCode, SourceId)` UNIQUE | XP бір көзге бір рет (кілт форматынан тәуелсіз екінші қорғаныс) |
 | `UserAchievements` | `(UserId, AchievementId)` UNIQUE | Жетістік бір рет беріледі |
+| `CourseCompletions` | `(StudentId, CourseId)` UNIQUE | Курс бір рет аяқталады (тарихи факт) |
+
+`XpEvents` жолдарын өзгерту/жою `ApplicationDbContext.SaveChangesAsync` деңгейінде тыйым салынған (immutable ledger). `AnalyticsEvents`-ке жаңа index `(EventType, OccurredAt)` есептер үшін қосылды.
 
 Жою саясаты: оқу деректері негізінен `Restrict` — курс/тест/сұрақ физикалық жойылмайды, оның орнына **архивтеледі**. `AttemptAnswers.SelectedAnswerOptionId` `SetNull`: нұсқа қайта құрылса да тарих мәтіндік snapshot-та сақталады.
 
