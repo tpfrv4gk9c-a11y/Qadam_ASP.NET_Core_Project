@@ -1,50 +1,53 @@
 @model AdminDashboardViewModel
-@{ ViewData["Title"] = "Admin тақтасы"; }
-<div class="dashboard-heading"><div><span class="eyebrow">ADMIN</span><h1>Жүйе басқаруы</h1></div><div class="actions"><a class="btn" asp-controller="Users" asp-action="CreateTeacher">Teacher құру</a><a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">Курстар</a></div></div>
+@{ ViewData["Title"] = "Әкімші тақтасы"; }
+<div class="dashboard-heading">
+    <div><span class="eyebrow">Әкімші</span><h1>Платформа басқаруы</h1><p>Пайдаланушылар, курстар, оқу белсенділігі және жүйе тұтастығы — тек нақты деректер.</p></div>
+    <div class="actions"><a class="btn btn-ghost" asp-controller="Courses" asp-action="Index"><partial name="_Icon" model="@("book")" />Курстар</a><a class="btn" asp-controller="Users" asp-action="CreateTeacher"><partial name="_Icon" model="@("user-plus")" />Оқытушы құру</a></div>
+</div>
 <div class="metric-grid">
-    <div class="metric"><b>@Model.Users</b><span>Пайдаланушы (Student: @Model.Students, Teacher: @Model.Teachers)</span></div>
-    <div class="metric"><b>@Model.Courses</b><span>Курс (жарияланған: @Model.PublishedCourses)</span></div>
-    <div class="metric"><b>@Model.Enrollments</b><span>Курсқа тіркелу</span></div>
-    <div class="metric"><b>@Model.Attempts</b><span>Аяқталған тест әрекеті</span></div>
-    <div class="metric"><b>@Model.Submissions</b><span>Тапсырма жауабы</span></div>
+    <div class="metric"><div class="metric-head"><span>Пайдаланушылар</span><partial name="_Icon" model="@("users")" /></div><b>@Model.Users</b><small>Студент: @Model.Students · Оқытушы: @Model.Teachers</small></div>
+    <div class="metric"><div class="metric-head"><span>Курстар</span><partial name="_Icon" model="@("book")" /></div><b>@Model.Courses</b><small>Жарияланған: @Model.PublishedCourses</small></div>
+    <div class="metric"><div class="metric-head"><span>Курсқа тіркелу</span><partial name="_Icon" model="@("user-plus")" /></div><b>@Model.Enrollments</b></div>
+    <div class="metric"><div class="metric-head"><span>Тест әрекеттері</span><partial name="_Icon" model="@("clipboard")" /></div><b>@Model.Attempts</b><small>аяқталған</small></div>
+    <div class="metric"><div class="metric-head"><span>Тапсырма жауаптары</span><partial name="_Icon" model="@("terminal")" /></div><b>@Model.Submissions</b></div>
 </div>
 @if (Model.Analytics is { } a)
 {
-    <div class="section-title"><h2>Оқу және геймификация</h2><a class="btn btn-small btn-ghost" asp-controller="Gamification" asp-action="Index">XP ledger тұтастығы</a></div>
+    <div class="section-title"><h2><partial name="_Icon" model="@("activity")" />Оқу және ойындандыру</h2><a class="text-link inline" asp-controller="Gamification" asp-action="Index">XP ledger тұтастығы<partial name="_Icon" model="@("arrow-right")" /></a></div>
     <div class="metric-grid">
-        <div class="metric"><b>@a.ActiveStudents30Days</b><span>Белсенді студент (30 күн)</span></div>
-        <div class="metric"><b>@a.LessonsCompleted</b><span>Аяқталған сабақ</span><small>Курс аяқтау: @a.CourseCompletions</small></div>
-        <div class="metric"><b>@a.CompletedAttempts</b><span>Аяқталған тест әрекеті</span></div>
-        <div class="metric"><b>@a.TotalXp</b><span>Барлық XP</span><small>@a.XpEvents XP жазбасы</small></div>
-        <div class="metric"><b>@a.UnlockedAchievements</b><span>Ашылған жетістік</span><small>Рейтингке қатысушы: @a.LeaderboardParticipants</small></div>
+        <div class="metric"><span>Белсенді студент (30 күн)</span><b>@a.ActiveStudents30Days</b></div>
+        <div class="metric"><span>Аяқталған сабақ</span><b>@a.LessonsCompleted</b><small>Курс аяқтау: @a.CourseCompletions</small></div>
+        <div class="metric"><span>Аяқталған тест әрекеті</span><b>@a.CompletedAttempts</b></div>
+        <div class="metric"><span>Барлық XP</span><b>@a.TotalXp</b><small>@a.XpEvents XP жазбасы</small></div>
+        <div class="metric"><span>Ашылған жетістік</span><b>@a.UnlockedAchievements</b><small>Рейтингке қатысушы: @a.LeaderboardParticipants</small></div>
     </div>
-    <partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="a.Trend" />
+    <section class="panel"><partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="a.Trend" /></section>
     <div class="two-column">
-        <section>
-            <h2>Жиі ашылатын жетістіктер</h2>
-            @if (a.PopularAchievements.Count == 0) { <p class="muted">Әзірге ашылған жетістік жоқ.</p> }
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("trophy")" />Жиі ашылатын жетістіктер</h2></div>
+            @if (a.PopularAchievements.Count == 0) { <p class="muted-small mb-0">Әзірге ашылған жетістік жоқ.</p> }
             @foreach (var p in a.PopularAchievements)
             {
-                <div class="list-row"><span><span class="icon-chip sm"><partial name="_Icon" model="p.IconKey" /></span>@p.Name</span><b>@p.Students студент</b></div>
+                <div class="list-row"><span class="row"><span class="icon-chip sm"><partial name="_Icon" model="p.IconKey" /></span>@p.Name</span><b>@p.Students студент</b></div>
             }
         </section>
-        <section>
-            <h2>Соңғы оқу әрекеттері</h2>
-            @if (a.RecentActions.Count == 0) { <p class="muted">Әзірге оқу әрекеті жоқ.</p> }
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("activity")" />Соңғы оқу әрекеттері</h2></div>
+            @if (a.RecentActions.Count == 0) { <p class="muted-small mb-0">Әзірге оқу әрекеті жоқ.</p> }
             @foreach (var r in a.RecentActions)
             {
-                <div class="list-row"><span>@r.StudentName · @r.Kind <small class="muted">· @r.Title (@r.CourseTitle)</small></span><b>@r.At.ToString("dd.MM HH:mm")</b></div>
+                <div class="list-row"><span>@r.StudentName · @r.Kind <small class="muted">· @r.Title (@r.CourseTitle)</small></span><b class="tabular">@r.At.ToString("dd.MM HH:mm")</b></div>
             }
         </section>
     </div>
-    <p class="muted-small">XP тек оқу әрекеттерінен автоматты беріледі; Admin XP-ті қолмен өзгерте алмайды (ledger immutable).</p>
+    <p class="muted-small">XP тек оқу әрекеттерінен автоматты беріледі; әкімші XP-ті қолмен өзгерте алмайды (ledger өзгермейді).</p>
 }
-<h2>Соңғы оқиғалар (audit және оқу әрекеттері)</h2>
-@if (Model.RecentEvents.Count == 0) { <p class="muted">Оқиғалар жоқ.</p> }
+<div class="section-title"><h2><partial name="_Icon" model="@("shield")" />Аудит оқиғалары</h2><span class="muted-small">соңғы жазбалар (UTC)</span></div>
+@if (Model.RecentEvents.Count == 0) { <div class="empty-state compact"><p>Оқиғалар жоқ.</p></div> }
 else
 {
     <div class="table-wrap"><table><thead><tr><th>Оқиға</th><th>Пайдаланушы</th><th>Нысан</th><th>Уақыт (UTC)</th></tr></thead><tbody>
-        @foreach (var e in Model.RecentEvents) { <tr><td>@AnalyticsEventTypes.ToDisplay(e.EventType)</td><td>@e.User.FullName</td><td>@e.SourceType #@e.SourceId</td><td>@e.OccurredAt.ToString("dd.MM.yyyy HH:mm")</td></tr> }
+        @foreach (var e in Model.RecentEvents) { <tr><td>@AnalyticsEventTypes.ToDisplay(e.EventType)</td><td>@e.User.FullName</td><td class="muted">@e.SourceType #@e.SourceId</td><td class="tabular">@e.OccurredAt.ToString("dd.MM.yyyy HH:mm")</td></tr> }
     </tbody></table></div>
 }
 @section Scripts { <partial name="~/Areas/Teacher/Views/Reports/_Scripts.cshtml" /> }

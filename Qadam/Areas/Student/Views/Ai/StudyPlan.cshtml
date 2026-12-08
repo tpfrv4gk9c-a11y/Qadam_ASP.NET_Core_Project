@@ -1,52 +1,62 @@
 @model StudyPlanPageViewModel
 @{ ViewData["Title"] = "Оқу жоспары"; var plan = Model.Plan; }
-<div class="dashboard-heading"><div><span class="eyebrow">AI · ОҚУ ЖОСПАРЫ</span><h1>7 күндік оқу жоспары</h1><p class="muted">Уақыт — болжамды мән, өлшенген факт емес. Прогресс нақты аяқталған сабақтардан есептеледі; жоспар XP бермейді.</p></div></div>
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("plan")" />Оқу жоспары</span><h1>7 күндік оқу жоспары</h1>
+        <p>Уақыт — болжамды мән. Прогресс нақты аяқталған сабақтардан есептеледі; жоспар XP бермейді.</p></div>
+</div>
 <partial name="_AiNotice" model="@((Model.HasConsent, Model.AiAvailable, Model.UnavailableReason, Url.Action("StudyPlan", new { courseId = Model.SelectedCourseId })!))" />
 @if (Model.Courses.Count == 0)
 {
-    <div class="empty-state"><h2>Курс жоқ</h2><p>Жоспар құру үшін алдымен курсқа тіркеліңіз.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("book")" /></span><h2>Курс жоқ</h2><p>Жоспар құру үшін алдымен курсқа тіркеліңіз.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
 }
 else
 {
-    <form method="get" asp-action="StudyPlan" class="filter-bar">
-        <label for="plan-course">Курс</label>
-        <select id="plan-course" name="courseId">@foreach (var c in Model.Courses) { <option value="@c.CourseId" selected="@(c.CourseId == Model.SelectedCourseId)">@c.Title</option> }</select>
-        <button class="btn btn-small btn-ghost" type="submit">Көрсету</button>
-    </form>
-    @if (Model.HasConsent && Model.AiAvailable && Model.SelectedCourseId is not null)
-    {
-        <form method="post" asp-action="CreateStudyPlan" class="inline-form" data-ai-form>
-            <input type="hidden" name="courseId" value="@Model.SelectedCourseId" />
-            <fieldset class="minutes"><legend>Күніне</legend>
-                @foreach (var m in Model.AllowedMinutes) { <label class="check"><input type="radio" name="minutesPerDay" value="@m" checked="@(m == (plan?.MinutesPerDay ?? 30))" /> @m мин</label> }
-            </fieldset>
-            <button class="btn" type="submit" data-loading-text="Жоспар құрылуда…"><partial name="_Icon" model="@("plan")" />@(plan is null ? "Жоспар құру" : "Жаңа жоспар құру")</button>
+    <section class="panel plan-controls">
+        <form method="get" asp-action="StudyPlan" class="inline-form mb-0">
+            <label for="plan-course">Курс</label>
+            <select id="plan-course" name="courseId">@foreach (var c in Model.Courses) { <option value="@c.CourseId" selected="@(c.CourseId == Model.SelectedCourseId)">@c.Title</option> }</select>
+            <button class="btn btn-small btn-ghost" type="submit">Көрсету</button>
         </form>
-    }
+        @if (Model.HasConsent && Model.AiAvailable && Model.SelectedCourseId is not null)
+        {
+            <form method="post" asp-action="CreateStudyPlan" class="plan-create" data-ai-form>
+                <input type="hidden" name="courseId" value="@Model.SelectedCourseId" />
+                <fieldset class="minutes"><legend>Күніне қанша уақыт?</legend>
+                    @foreach (var m in Model.AllowedMinutes) { <label class="chip-radio"><input type="radio" name="minutesPerDay" value="@m" checked="@(m == (plan?.MinutesPerDay ?? 30))" /><span>@m мин</span></label> }
+                </fieldset>
+                <button class="btn" type="submit" data-loading-text="Жоспар құрылуда…"><partial name="_Icon" model="@("sparkle")" />@(plan is null ? "Жоспар құру" : "Жаңа жоспар құру")</button>
+            </form>
+        }
+    </section>
     @if (plan is null)
     {
-        <div class="empty-state"><p>Бұл курс бойынша жоспар әлі жоқ.</p></div>
+        <div class="empty-state compact"><p>Бұл курс бойынша жоспар әлі жоқ.</p></div>
     }
     else
     {
         <section class="ai-generated">
             <div class="ai-label"><partial name="_Icon" model="@("sparkle")" />AI жасаған жоспар · @plan.Model · @plan.CreatedAt.ToString("dd.MM.yyyy") · күніне ≤ @plan.MinutesPerDay мин</div>
-            <h2>@plan.Title</h2>
-            @if (plan.Summary is not null) { <p>@plan.Summary</p> }
-            <p><b>Орындалды: @plan.CompletedDays / @plan.TrackableDays күн</b> @(plan.IsCompleted ? "— жоспар аяқталды!" : "")</p>
-            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@plan.ProgressPercent" aria-label="Жоспар прогресі"><i style="width:@plan.ProgressPercent%"></i></div>
+            <div class="plan-head">
+                <div><h2>@plan.Title</h2>@if (plan.Summary is not null) { <p>@plan.Summary</p> }</div>
+                <div class="plan-progress">
+                    <div class="progress-label"><span>Орындалды</span><b>@plan.CompletedDays / @plan.TrackableDays күн</b></div>
+                    <div class="progress success" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@plan.ProgressPercent" aria-label="Жоспар прогресі"><i style="width:@plan.ProgressPercent%"></i></div>
+                    @if (plan.IsCompleted) { <span class="status-badge ok">Жоспар аяқталды</span> }
+                </div>
+            </div>
             <div class="plan-grid">
             @foreach (var d in plan.Days)
             {
                 <article class="plan-day @(d.Completed ? "done" : "")">
-                    <span class="status-badge">@d.Day-күн · ~@d.EstimatedMinutes мин</span>@if (d.Completed) { <span class="status-badge ok">✓ орындалды</span> }
+                    <div class="plan-day-head"><span class="day-num">@d.Day-күн</span><span class="muted-small"><partial name="_Icon" model="@("clock")" /> ~@d.EstimatedMinutes мин</span></div>
                     <h3>@d.Title</h3>
+                    @if (d.Completed) { <span class="status-badge ok"><partial name="_Icon" model="@("tick")" />Орындалды</span> }
                     @if (d.Goal is not null) { <p class="muted-small">@d.Goal</p> }
-                    @if (d.Resources.Count == 0) { <p class="muted-small">Өз бетінше қайталау/практика күні (бақыланбайды).</p> }
+                    @if (d.Resources.Count == 0) { <p class="muted-small">Өз бетінше қайталау немесе практика күні (бақыланбайды).</p> }
                     <ul class="checklist">
                     @foreach (var r in d.Resources)
                     {
-                        <li class="@(r.Completed ? "done" : "")"><span aria-hidden="true">@(r.Completed ? "☑" : "☐")</span>
+                        <li class="@(r.Completed ? "done" : "")"><span class="check-mark" aria-hidden="true">@if (r.Completed) { <partial name="_Icon" model="@("tick")" /> }</span>
                             @if (r.Available) { <a asp-controller="Learning" asp-action="Resource" asp-route-id="@r.ResourceId">@r.Title</a> } else { <span>@r.Title (қолжетімсіз)</span> }
                             <span class="visually-hidden">@(r.Completed ? "аяқталған" : "аяқталмаған")</span></li>
                     }

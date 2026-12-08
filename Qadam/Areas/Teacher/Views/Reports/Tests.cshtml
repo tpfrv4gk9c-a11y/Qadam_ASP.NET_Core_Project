@@ -8,7 +8,7 @@
         <div class="metric"><b>@ReportMetrics.Format(r.AverageScore)</b><span>Орташа балл</span></div>
         <div class="metric"><b>@ReportMetrics.Format(r.PassRate)</b><span>Өту деңгейі</span></div>
     </div>
-    <partial name="_Chart" model="r.ScoreDistribution" />
+    <section class="panel"><partial name="_Chart" model="r.ScoreDistribution" /></section>
     @if (r.Tests.Count > 0)
     {
         <h2>Тесттер бойынша</h2>
@@ -17,16 +17,16 @@
             <tbody>@foreach (var t in r.Tests) { <tr><td><a class="text-link inline" asp-action="Tests" asp-route-TestId="@t.TestId">@t.Title</a></td><td>@t.CourseTitle</td><td>@t.Attempts</td><td>@t.Students</td><td>@t.StudentsPassed</td><td>@ReportMetrics.Format(t.AverageScore)</td><td>@ReportMetrics.Format(t.PassRate)</td></tr> }</tbody>
         </table></div>
     }
-    <h2>Қате жиі жіберілетін сұрақтар @(Model.Filter.TestId is null ? "(топ-10)" : "")</h2>
+    <div class="section-title"><h2>Қате жиі жіберілетін сұрақтар @(Model.Filter.TestId is null ? "(топ-10)" : "")</h2></div>
     @if (r.QuestionErrors.Count == 0) { <p class="muted">Дерек жоқ.</p> }
     else
     {
         <div class="table-wrap"><table>
-            <thead><tr><th>Сұрақ (attempt snapshot)</th><th>Жауап саны</th><th>Қате</th><th>Қате жиілігі</th></tr></thead>
+            <thead><tr><th>Сұрақ (тапсыру кезіндегі мәтін)</th><th>Жауап саны</th><th>Қате</th><th>Қате жиілігі</th></tr></thead>
             <tbody>@foreach (var q in r.QuestionErrors) { <tr><td>@q.Text</td><td>@q.Answers</td><td>@q.Wrong</td><td>@ReportMetrics.Format(q.ErrorRate)</td></tr> }</tbody>
         </table></div>
     }
-    <h2>Әрекеттер</h2>
+    <div class="section-title"><h2>Әрекеттер</h2></div>
     @if (r.Rows.Items.Count == 0)
     {
         <div class="empty-state"><p>Сүзгі бойынша аяқталған тест әрекеті жоқ.</p>@if (Model.Filter.HasAny) { <a class="btn btn-ghost" asp-action="Tests">Сүзгіні тазалау</a> }</div>
@@ -35,7 +35,7 @@
     {
         <div class="table-wrap"><table>
             <thead><tr><th>Студент</th><th>Тест</th><th>Курс</th><th>Жіберілді (UTC)</th><th>Ұпай</th><th>Нәтиже</th><th>Күй</th></tr></thead>
-            <tbody>@foreach (var a in r.Rows.Items) { <tr><td>@a.StudentName</td><td>@a.TestTitle</td><td>@a.CourseTitle</td><td>@a.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td>@a.Earned / @a.Maximum</td><td>@a.Percent.ToString("0.#")%</td><td><span class="status-badge">@(a.Passed ? "Өтті" : "Өтпеді")</span></td></tr> }</tbody>
+            <tbody>@foreach (var a in r.Rows.Items) { <tr><td>@a.StudentName</td><td>@a.TestTitle</td><td>@a.CourseTitle</td><td>@a.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td>@a.Earned / @a.Maximum</td><td>@a.Percent.ToString("0.#")%</td><td><span class="status-badge @(a.Passed ? "ok" : "danger")">@(a.Passed ? "Өтті" : "Өтпеді")</span></td></tr> }</tbody>
         </table></div>
         <partial name="_Pager" model="(Model.Filter, Model.Action, r.Rows.Page, r.Rows.PageCount, r.Rows.Total)" />
     }

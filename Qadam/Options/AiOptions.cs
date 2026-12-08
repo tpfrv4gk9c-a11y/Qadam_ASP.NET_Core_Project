@@ -64,7 +64,24 @@ public sealed class AiOptions
     /// <summary>Privacy notice нұсқасы — мәтін өзгерсе, келісім қайта сұралады.</summary>
     [Required, MaxLength(20)] public string ConsentVersion { get; init; } = "2026-12";
 
-    public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
+    public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey) && !IsPlaceholderKey(ApiKey);
+
+    private static readonly HashSet<string> Placeholders = new(StringComparer.Ordinal)
+    {
+        "GROQAPIKEY", "YOURGROQAPIKEY", "YOURAPIKEY", "APIKEY", "YOURKEY", "YOURGROQKEY", "KEY", "CHANGEME", "TODO", "XXX", "NONE", "NULL", "SECRET"
+    };
+
+    /// <summary>
+    /// Құжаттамадағы үлгі мәндер (мысалы, «&lt;GROQ_API_KEY&gt;», «your_groq_api_key») нақты кілт ретінде қабылданбайды:
+    /// олармен provider-ге сұраныс жіберілмейді, сайт «AI қолжетімсіз» күйінде жұмыс істейді.
+    /// </summary>
+    public static bool IsPlaceholderKey(string key)
+    {
+        var trimmed = key.Trim();
+        if (trimmed.IndexOfAny(['<', '>', '{', '}', ' ']) >= 0) return true;
+        var normalized = new string(trimmed.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+        return normalized.Length == 0 || Placeholders.Contains(normalized);
+    }
 
     /// <summary>BaseUrl қауіпсіз бе: HTTPS + рұқсат етілген host (Testing-те ғана localhost http).</summary>
     public bool IsEndpointAllowed(bool isTestingEnvironment)

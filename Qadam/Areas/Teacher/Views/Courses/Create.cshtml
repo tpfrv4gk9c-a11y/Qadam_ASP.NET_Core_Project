@@ -1,4 +1,4 @@
 @model CourseEditViewModel
 @{ ViewData["Title"] = "Курс құру"; }
-<div class="dashboard-heading"><div><h1>Жаңа курс</h1><p class="muted">Курс draft күйінде құрылады. Тақырып пен материал қосқаннан кейін жариялай аласыз.</p></div></div>
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("plus")" />Жаңа курс</span><h1>Курс құру</h1><p>Курс жоба күйінде құрылады. Тақырып пен материал қосқаннан кейін жариялай аласыз.</p></div></div>
 <partial name="_CourseForm" model="Model" />

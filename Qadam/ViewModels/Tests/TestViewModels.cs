@@ -45,6 +45,8 @@ public sealed class TestTakeViewModel
     public int CourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public DateTime ExpiresAt { get; set; }
+    /// <summary>Сервер уақыты (UTC): таймер клиент сағатына емес, серверге негізделеді.</summary>
+    public DateTime ServerNow { get; set; } = DateTime.UtcNow;
     public bool IsExpired { get; set; }
     public int PassingPercentage { get; set; }
     public List<TestQuestionViewModel> Questions { get; set; } = [];

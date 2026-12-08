@@ -5,14 +5,18 @@
     var canSend = Model.HasConsent && Model.AiAvailable && !Model.HasActiveTest;
     var draft = TempData["Draft"] as string;
 }
-<div class="dashboard-heading"><div><span class="eyebrow">AI · TUTOR</span><h1>AI Tutor</h1><p class="muted">Бағдарламалау бойынша жеке көмекші. Жауаптар қателесуі мүмкін — ресми материалдармен салыстырыңыз.</p></div></div>
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("chat")" />AI Tutor</span><h1>AI Tutor</h1>
+        <p>Бағдарламалау бойынша жеке көмекші. Жауаптар қателесуі мүмкін — ресми материалдармен салыстырыңыз.</p></div>
+</div>
 <partial name="~/Areas/Student/Views/Ai/_AiNotice.cshtml" model="@((Model.HasConsent, Model.AiAvailable, Model.UnavailableReason, Url.Action("Index", new { id = c?.Id })!))" />
-@if (Model.HasActiveTest) { <div class="notice error" role="alert">Сізде белсенді тест бар. Тест аяқталғанша AI Tutor уақытша жабық.</div> }
+@if (Model.HasActiveTest) { <div class="notice warning" role="alert">Сізде белсенді тест бар. Тест аяқталғанша AI Tutor уақытша жабық.</div> }
 <div class="tutor-shell">
     <aside class="tutor-sidebar" aria-label="Сұхбаттар">
-        <form method="post" asp-action="New"><button class="btn btn-small" type="submit"><partial name="_Icon" model="@("plus")" />Жаңа сұхбат</button></form>
+        <form method="post" asp-action="New"><button class="btn btn-small btn-block" type="submit"><partial name="_Icon" model="@("plus")" />Жаңа сұхбат</button></form>
+        <span class="nav-label">Тарих</span>
         @if (Model.Conversations.Count == 0) { <p class="muted-small">Сұхбаттар әзірге жоқ.</p> }
-        <nav class="tutor-list">
+        <nav class="tutor-list" aria-label="Сұхбаттар тізімі">
         @foreach (var item in Model.Conversations)
         {
             <a asp-action="Index" asp-route-id="@item.Id" aria-current="@(c?.Id == item.Id ? "page" : null)"><b>@item.Title</b><span class="muted-small">@item.LastMessageAt.ToString("dd.MM HH:mm") · @item.Messages хабарлама</span></a>
@@ -23,13 +27,13 @@
         @if (c is not null)
         {
             <div class="tutor-head">
-                <form method="post" asp-action="Rename" asp-route-id="@c.Id" class="inline-form">
+                <form method="post" asp-action="Rename" asp-route-id="@c.Id" class="rename-form">
                     <label class="visually-hidden" for="conv-title">Сұхбат атауы</label>
                     <input id="conv-title" name="title" value="@c.Title" maxlength="120" required />
-                    <button class="btn btn-small btn-ghost" type="submit"><partial name="_Icon" model="@("edit")" />Атауын өзгерту</button>
+                    <button class="btn btn-small btn-ghost" type="submit" title="Атауын сақтау"><partial name="_Icon" model="@("edit")" /><span>Атауын өзгерту</span></button>
                 </form>
-                <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="Сұхбат хабарламаларымен толық өшіріледі. Жалғастырасыз ба?">
-                    <button class="btn btn-small btn-ghost danger" type="submit"><partial name="_Icon" model="@("trash")" />Өшіру</button>
+                <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="Сұхбат хабарламаларымен толық өшіріледі. Жалғастырасыз ба?" data-confirm-danger data-confirm-label="Өшіру">
+                    <button class="btn btn-small btn-plain danger" type="submit"><partial name="_Icon" model="@("trash")" /><span>Өшіру</span></button>
                 </form>
             </div>
         }
@@ -37,7 +41,8 @@
             @if (c is null || c.Messages.Count == 0)
             {
                 <div class="chat-empty">
-                    <partial name="_Icon" model="@("chat")" />
+                    <span class="icon-chip"><partial name="_Icon" model="@("sparkle")" /></span>
+                    <h2>Немен көмектесейін?</h2>
                     <p>Сұрағыңызды жазыңыз немесе мысалдың бірін таңдаңыз:</p>
                     <div class="suggestions">
                     @foreach (var q in TutorPageViewModel.SuggestedQuestions)
@@ -61,7 +66,7 @@
                         <div class="msg assistant ai-generated">
                             <div class="ai-label"><partial name="_Icon" model="@("sparkle")" />AI · @m.Model</div>
                             <partial name="_AiText" model="m.Content" />
-                            <button class="copy-btn" type="button" data-copy-answer aria-label="Жауапты көшіру"><partial name="_Icon" model="@("copy")" />Жауапты көшіру</button>
+                            <button class="copy-btn" type="button" data-copy-answer aria-label="Жауапты көшіру"><partial name="_Icon" model="@("copy")" /><span data-copy-label>Жауапты көшіру</span></button>
                         </div>
                     }
                 }
@@ -69,19 +74,21 @@
         </div>
         @if (Model.CanRetry && canSend)
         {
-            <form method="post" asp-action="Retry" asp-route-id="@c!.Id" class="inline-form" data-ai-form>
-                <span class="notice error">Соңғы хабарламаға жауап алынбады.</span>
-                <button class="btn btn-small" type="submit" data-loading-text="Қайта жіберілуде…">Қайта жіберу</button>
+            <form method="post" asp-action="Retry" asp-route-id="@c!.Id" class="retry-bar" data-ai-form>
+                <span><partial name="_Icon" model="@("alert")" />Соңғы хабарламаға жауап алынбады.</span>
+                <button class="btn btn-small" type="submit" data-loading-text="Қайта жіберілуде…"><partial name="_Icon" model="@("refresh")" />Қайта жіберу</button>
             </form>
         }
-        <form method="post" asp-action="Send" class="composer" id="tutor-form" data-ai-form data-ai-stoppable>
+        <form method="post" asp-action="Send" class="composer @(canSend ? null : "disabled")" id="tutor-form" data-ai-form data-ai-stoppable>
             <input type="hidden" name="conversationId" value="@c?.Id" />
             <label for="tutor-message" class="visually-hidden">Хабарлама</label>
-            <textarea id="tutor-message" name="message" rows="3" maxlength="@Model.MaxMessageCharacters" required placeholder="Мысалы: Python тізімін қалай сұрыптаймын?" disabled="@(!canSend)">@draft</textarea>
-            <p class="muted-small">Құпиясөз, email, телефон сияқты жеке деректерді жазбаңыз. Код серверде орындалмайды. Бүгін қалған AI сұраныс: @Model.Quota.RemainingToday.</p>
-            <div class="actions">
-                <button class="btn" type="submit" disabled="@(!canSend)" data-loading-text="AI жауап жазуда…">Жіберу</button>
-                <button class="btn btn-ghost" type="button" data-ai-stop hidden>Тоқтату</button>
+            <textarea id="tutor-message" name="message" rows="3" maxlength="@Model.MaxMessageCharacters" required placeholder="@(canSend ? "Мысалы: Python тізімін қалай сұрыптаймын?" : Model.AiAvailable ? "Хабарлама жіберу қазір мүмкін емес" : "AI қазір жұмыс істеп тұрған жоқ")" disabled="@(!canSend)">@draft</textarea>
+            <div class="composer-foot">
+                <p class="muted-small">Жеке деректерді (құпиясөз, email, телефон) жазбаңыз. Код серверде орындалмайды.@if (canSend) { <text> Бүгін қалған: @Model.Quota.RemainingToday · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> — жіберу</text> }</p>
+                <div class="actions">
+                    <button class="btn btn-ghost btn-small" type="button" data-ai-stop hidden><partial name="_Icon" model="@("stop")" />Тоқтату</button>
+                    <button class="btn btn-small" type="submit" disabled="@(!canSend)" data-loading-text="AI жауап жазуда…"><partial name="_Icon" model="@("send")" />Жіберу</button>
+                </div>
             </div>
         </form>
     </section>

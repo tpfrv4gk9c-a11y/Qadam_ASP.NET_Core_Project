@@ -40,12 +40,11 @@ builder.Services.AddOptions<BootstrapOptions>().BindConfiguration(BootstrapOptio
 builder.Services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
 builder.Services.AddOptions<GamificationOptions>().BindConfiguration(GamificationOptions.SectionName).ValidateDataAnnotations()
     .Validate(o => LearningClock.IsValidTimeZone(o.TimeZoneId), "Gamification:TimeZoneId белгісіз уақыт белдеуі.").ValidateOnStart();
-// Phase 03: AI. Кілт тек secret store-дан. Endpoint әрқашан тексеріледі (HTTPS + рұқсат етілген host); Production-да Enabled=true кілтсіз болса — іске қосылмайды.
+// AI. Кілт тек secret store-дан. Endpoint әрқашан тексеріледі (HTTPS + рұқсат етілген host).
+// Кілт жоқ болса сайт қалыпты іске қосылады: AI беттері «AI қазір жұмыс істеп тұрған жоқ» күйін көрсетеді, provider шақырылмайды.
 var isTesting = builder.Environment.IsEnvironment("Testing");
-var isProduction = builder.Environment.IsProduction();
 builder.Services.AddOptions<AiOptions>().BindConfiguration(AiOptions.SectionName).ValidateDataAnnotations()
     .Validate(o => o.IsEndpointAllowed(isTesting), "Ai:BaseUrl HTTPS және Ai:AllowedHosts тізіміндегі host болуы керек.")
-    .Validate(o => !(isProduction && o.Enabled && !o.HasApiKey), "Ai:Enabled=true, бірақ Ai:ApiKey берілмеген (user-secrets / Ai__ApiKey / secret manager).")
     .Validate(o => o.Provider == "Groq", "Ai:Provider: қазір тек 'Groq' қолдау табады.")
     .ValidateOnStart();
 
@@ -71,6 +70,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders()
+    .AddClaimsPrincipalFactory<QadamClaimsPrincipalFactory>()
     .AddErrorDescriber<KazakhIdentityErrorDescriber>();
 
 // Қауіпсіздік параметрлері IOptions арқылы runtime-да оқылады (тест/орта конфигурациясы дұрыс қолданылады).

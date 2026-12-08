@@ -1,2 +1,5 @@
-@{ ViewData["Title"] = "Табылмады"; }
-<section class="page-hero container"><h1>404 · Бет <span>табылмады.</span></h1><p>Сілтеме өзгерген немесе ресурс жоқ.</p><a class="btn" asp-action="Index">Басты бетке</a></section>
+@{
+    var model = Qadam.ViewModels.StatePageModel.ForStatus(404);
+    ViewData["Title"] = model.Title;
+}
+<partial name="_StatePage" model="model" />

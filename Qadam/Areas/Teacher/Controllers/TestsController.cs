@@ -37,7 +37,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
         };
         Db.Tests.Add(test);
         await Db.SaveChangesAsync();
-        TempData["Success"] = "Тест draft күйінде құрылды. Сұрақтар қосыңыз.";
+        TempData["Success"] = "Тест жоба күйінде құрылды. Сұрақтар қосыңыз.";
         return RedirectToAction(nameof(Manage), new { id = test.Id });
     }
 
@@ -82,7 +82,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
     {
         var test = await OwnedTestAsync(testId);
         if (test is null) return NotFound();
-        if (test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақ қосу үшін тестті draft күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = testId }); }
+        if (test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақ қосу үшін тестті жоба күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = testId }); }
         var options = BuildOptions(model);
         if (!ModelState.IsValid) { TempData["Error"] = ModelErrors(); return RedirectToAction(nameof(Manage), new { id = testId }); }
         var order = (await Db.Questions.Where(x => x.TestId == testId).MaxAsync(x => (int?)x.Order) ?? 0) + 1;
@@ -99,7 +99,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
     {
         var q = await OwnedQuestionAsync(id);
         if (q is null) return NotFound();
-        if (q.Test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақты өзгерту үшін тестті draft күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = q.TestId }); }
+        if (q.Test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақты өзгерту үшін тестті жоба күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = q.TestId }); }
         var ordered = q.Options.OrderBy(x => x.Order).ToList();
         var model = new QuestionInputModel
         {
@@ -117,7 +117,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
     {
         var q = await OwnedQuestionAsync(model.Id);
         if (q is null) return NotFound();
-        if (q.Test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақты өзгерту үшін тестті draft күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = q.TestId }); }
+        if (q.Test.Status != PublicationStatus.Draft) { TempData["Error"] = "Сұрақты өзгерту үшін тестті жоба күйіне қайтарыңыз."; return RedirectToAction(nameof(Manage), new { id = q.TestId }); }
         var options = BuildOptions(model);
         if (!ModelState.IsValid) { ViewBag.TestId = q.TestId; return View(model); }
         q.Text = model.Text.Trim(); q.Explanation = Clean(model.Explanation); q.Points = model.Points; q.Type = model.Type;
@@ -139,7 +139,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
     {
         var q = await OwnedQuestionAsync(id);
         if (q is null) return NotFound();
-        if (q.Test.Status != PublicationStatus.Draft) TempData["Error"] = "Сұрақты өшіру үшін тестті draft күйіне қайтарыңыз.";
+        if (q.Test.Status != PublicationStatus.Draft) TempData["Error"] = "Сұрақты өшіру үшін тестті жоба күйіне қайтарыңыз.";
         else if (await Db.AttemptAnswers.AnyAsync(x => x.QuestionId == id)) TempData["Error"] = "Бұл сұраққа студент жауаптары бар, оны өшіруге болмайды. Мәтінін өзгертіңіз немесе жаңа тест құрыңыз.";
         else
         {
@@ -180,7 +180,7 @@ public sealed class TestsController(ApplicationDbContext db) : TeacherController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Unpublish(int id) => await SetStatusAsync(id, PublicationStatus.Draft, "Тест draft күйіне қайтарылды. Басталған attempt-тер өз snapshot-ымен аяқталады.");
+    public async Task<IActionResult> Unpublish(int id) => await SetStatusAsync(id, PublicationStatus.Draft, "Тест жоба күйіне қайтарылды. Басталған әрекеттер тапсыру кезіндегі нұсқамен аяқталады.");
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id) => await SetStatusAsync(id, PublicationStatus.Archived, "Тест архивке жіберілді.");

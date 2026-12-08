@@ -1,38 +1,58 @@
 @model AssignmentDetailsViewModel
-@{ var a = Model.Assignment; ViewData["Title"] = a.Title; }
-<div class="dashboard-heading"><div><span class="eyebrow">ТАПСЫРМА · @a.Course.Title</span><h1>@a.Title</h1></div><a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@a.CourseId">Курс бетіне</a></div>
-<section class="panel">
-    <p>@a.Description</p>
-    @if (!string.IsNullOrWhiteSpace(a.Instructions)) { <h3>Нұсқаулық</h3><partial name="_LessonContent" model="a.Instructions" /> }
-    <p><b>Максимум балл:</b> @a.MaxScore · <b>Мерзімі:</b> @(a.DueDate.HasValue ? a.DueDate.Value.ToString("dd.MM.yyyy HH:mm") + " UTC" : "жоқ")</p>
-    <p class="muted">Жіберілген код платформада орындалмайды — оны оқытушы оқып тексереді.</p>
-</section>
-<h2>Жіберілген нұсқалар</h2>
-@if (Model.Submissions.Count == 0) { <p class="muted">Әзірге жауап жіберілмеген.</p> }
-@foreach (var s in Model.Submissions)
-{
-    <article class="panel">
-        <span class="status-badge">@s.Status.ToDisplay()</span> <b>Нұсқа #@s.Revision</b> <small class="muted">· @s.SubmittedAt.ToString("dd.MM.yyyy HH:mm") UTC</small>
-        @if (s.Score.HasValue) { <p><b>Баға: @s.Score / @a.MaxScore</b> <small class="muted">(@s.GradedAt?.ToString("dd.MM.yyyy HH:mm") UTC)</small></p> }
-        @if (!string.IsNullOrWhiteSpace(s.Feedback)) { <div class="notice"><b>Оқытушы пікірі:</b> @s.Feedback</div> }
-        @if (!string.IsNullOrWhiteSpace(s.TextAnswer)) { <p>@s.TextAnswer</p> }
-        @if (!string.IsNullOrWhiteSpace(s.CodeAnswer)) { <pre class="code-block"><code>@s.CodeAnswer</code></pre> }
-        @if (!string.IsNullOrWhiteSpace(s.RepositoryUrl)) { <p><a class="text-link" href="@s.RepositoryUrl" target="_blank" rel="noopener noreferrer nofollow">Repository ↗</a></p> }
-    </article>
-}
-@if (Model.CanSubmit)
-{
-    <h2>@(Model.Submissions.Count == 0 ? "Жауап жіберу" : "Қайта тапсыру")</h2>
-    <form asp-action="Submit" method="post" class="form-panel" data-single-submit>
-        <input type="hidden" name="AssignmentId" value="@a.Id" />
-        <label for="TextAnswer">Мәтіндік жауап</label><textarea id="TextAnswer" name="TextAnswer" rows="6" maxlength="12000"></textarea>
-        <label for="CodeAnswer">Код</label><textarea id="CodeAnswer" name="CodeAnswer" rows="12" maxlength="24000" class="code-input" spellcheck="false"></textarea>
-        <label for="RepositoryUrl">Repository URL (https://...)</label><input id="RepositoryUrl" name="RepositoryUrl" type="url" maxlength="2048" placeholder="https://github.com/..." />
-        <p class="muted">Кемінде бір өрісті толтырыңыз.</p>
-        <button class="btn" type="submit">Жіберу</button>
-    </form>
-}
-else if (Model.CannotSubmitReason is not null)
-{
-    <div class="notice">@Model.CannotSubmitReason</div>
-}
+@{ var a = Model.Assignment; ViewData["Title"] = a.Title; var latest = Model.Submissions.FirstOrDefault(); }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("terminal")" />Тапсырма · @a.Course.Title</span><h1>@a.Title</h1></div>
+    <a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@a.CourseId"><partial name="_Icon" model="@("arrow-left")" />Курс бетіне</a>
+</div>
+<div class="split">
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("file")" />Тапсырма сипаттамасы</h2></div>
+            <p>@a.Description</p>
+            @if (!string.IsNullOrWhiteSpace(a.Instructions)) { <h3>Нұсқаулық</h3><div class="lesson-content compact"><partial name="_LessonContent" model="a.Instructions" /></div> }
+        </section>
+
+        @if (Model.CanSubmit)
+        {
+            <section class="form-panel full">
+                <h2>@(Model.Submissions.Count == 0 ? "Жауап жіберу" : "Қайта тапсыру")</h2>
+                <form asp-action="Submit" method="post" data-single-submit>
+                    <input type="hidden" name="AssignmentId" value="@a.Id" />
+                    <div class="field"><label for="TextAnswer">Мәтіндік жауап</label><textarea id="TextAnswer" name="TextAnswer" rows="6" maxlength="12000"></textarea></div>
+                    <div class="field"><label for="CodeAnswer">Код</label><textarea id="CodeAnswer" name="CodeAnswer" rows="12" maxlength="24000" class="code-input" spellcheck="false" placeholder="// кодыңызды осында қойыңыз"></textarea></div>
+                    <div class="field"><label for="RepositoryUrl">Repository URL</label><input id="RepositoryUrl" name="RepositoryUrl" type="url" maxlength="2048" placeholder="https://github.com/..." /><span class="field-hint">Тек https:// сілтемесі.</span></div>
+                    <p class="muted-small">Кемінде бір өрісті толтырыңыз. Жіберілген код платформада орындалмайды — оны оқытушы оқып тексереді.</p>
+                    <button class="btn" type="submit"><partial name="_Icon" model="@("send")" />Жіберу</button>
+                </form>
+            </section>
+        }
+        else if (Model.CannotSubmitReason is not null)
+        {
+            <div class="notice">@Model.CannotSubmitReason</div>
+        }
+
+        <div class="section-title"><h2><partial name="_Icon" model="@("history")" />Жіберілген нұсқалар</h2><span class="muted-small">@Model.Submissions.Count нұсқа</span></div>
+        @if (Model.Submissions.Count == 0) { <p class="muted-small">Әзірге жауап жіберілмеген.</p> }
+        <div class="stack">
+        @foreach (var s in Model.Submissions)
+        {
+            <article class="panel submission-card">
+                <div class="panel-head"><h3>Нұсқа #@s.Revision</h3><div class="row"><partial name="_SubmissionBadge" model="s.Status" /><span class="muted-small tabular">@s.SubmittedAt.ToString("dd.MM.yyyy HH:mm") UTC</span></div></div>
+                @if (s.Score.HasValue) { <p class="grade-line"><b>Баға: @s.Score / @a.MaxScore</b> <small class="muted">(@s.GradedAt?.ToString("dd.MM.yyyy HH:mm") UTC)</small></p> }
+                @if (!string.IsNullOrWhiteSpace(s.Feedback)) { <div class="teacher-note"><b>Оқытушы пікірі:</b> @s.Feedback</div> }
+                @if (!string.IsNullOrWhiteSpace(s.TextAnswer)) { <p class="pre-wrap">@s.TextAnswer</p> }
+                @if (!string.IsNullOrWhiteSpace(s.CodeAnswer)) { <partial name="_CodeBlock" model="@(((string?)null, s.CodeAnswer))" /> }
+                @if (!string.IsNullOrWhiteSpace(s.RepositoryUrl)) { <p><a class="text-link" href="@s.RepositoryUrl" target="_blank" rel="noopener noreferrer nofollow"><partial name="_Icon" model="@("github")" />Repository</a></p> }
+            </article>
+        }
+        </div>
+    </div>
+    <aside class="stack">
+        <section class="panel">
+            <div class="kv"><span>Максимум балл</span><b>@a.MaxScore</b></div>
+            <div class="kv"><span>Мерзімі</span><b>@(a.DueDate.HasValue ? a.DueDate.Value.ToString("dd.MM.yyyy HH:mm") + " UTC" : "жоқ")</b></div>
+            <div class="kv"><span>Күйі</span><b><partial name="_SubmissionBadge" model="latest?.Status" /></b></div>
+            <div class="kv"><span>Соңғы баға</span><b>@(latest?.Score is int sc ? $"{sc} / {a.MaxScore}" : "—")</b></div>
+        </section>
+    </aside>
+</div>

@@ -1,5 +1,6 @@
 using Qadam.Models.Analytics;
 using Qadam.Models.Assessment;
+using Qadam.Models.Common;
 using Qadam.Models.Learning;
 using Qadam.Services.Gamification;
 
@@ -42,9 +43,14 @@ public sealed class LearningCourseViewModel
 
 public sealed record ResourceNavItem(int Id, string Title);
 
+/// <summary>Сабақ бетіндегі курс мазмұны (curriculum sidebar): тек жарияланған тақырыптар мен материалдар.</summary>
+public sealed record CurriculumItem(int Id, string Title, ResourceType Type, bool Completed);
+public sealed record CurriculumTopic(int Id, int Order, string Title, IReadOnlyList<CurriculumItem> Items);
+
 public sealed class LessonViewModel
 {
     public required Resource Resource { get; init; }
+    public IReadOnlyList<CurriculumTopic> Curriculum { get; init; } = [];
     public ResourceNavItem? Previous { get; init; }
     public ResourceNavItem? Next { get; init; }
     public bool IsCompleted { get; init; }

@@ -274,7 +274,10 @@ public sealed class AiDisabledTests(AiDisabledTests.NoKeyFactory factory) : ICla
         foreach (var path in new[] { "/Student/Dashboard", "/Student/Ai", "/Student/Ai/Recommendations", $"/Student/Ai/Analysis/{attempt.PublicId}", "/Student/Tutor", "/Student/Ai/StudyPlan" })
         {
             var html = await client.GetStringAsync(path);
-            Assert.True(path == "/Student/Dashboard" ? html.Contains("AI қазір конфигурацияланбаған") : html.Contains("AI қазір қолжетімсіз"), path);
+            // Бірыңғай «AI қолжетімсіз» компоненті: барлық AI беттерінде және dashboard-та; техникалық себеп студентке көрсетілмейді.
+            Assert.True(html.Contains("Кешірім өтінеміз, жасанды интеллект (AI) қазір жұмыс істеп тұрған жоқ."), path);
+            Assert.True(html.Contains("AI қызметі уақытша қолжетімсіз. Платформаның қалған мүмкіндіктерін пайдалана аласыз."), path);
+            Assert.False(html.Contains("API кілті") || html.Contains("Ai:Enabled"), path);
         }
         Assert.Contains("Жүйелік ұсыным", await client.GetStringAsync("/Student/Ai/Recommendations"));
         await client.PostFormAsync($"/Student/Ai/Analysis/{attempt.PublicId}", $"/Student/Ai/Analyze/{attempt.PublicId}", new Dictionary<string, string>());

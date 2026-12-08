@@ -1,0 +1,11 @@
+@model SubmissionStatus?
+@{
+    var tone = Model switch
+    {
+        null => "alt",
+        SubmissionStatus.Graded => "ok",
+        SubmissionStatus.RevisionRequired => "warn",
+        _ => "info"
+    };
+}
+<span class="status-badge @tone">@(Model?.ToDisplay() ?? "Тапсырылмаған")</span>

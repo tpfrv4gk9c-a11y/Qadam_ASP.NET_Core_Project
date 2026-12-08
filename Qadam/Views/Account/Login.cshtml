@@ -1,9 +1,26 @@
 @model LoginViewModel
 @{ Layout = "_AuthLayout"; ViewData["Title"] = "Кіру"; }
-<section class="auth-section"><form class="auth-card" asp-action="Login" method="post">
-<a class="brand auth-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a><h1>Аккаунтыңа кір</h1>
-<div asp-validation-summary="ModelOnly" class="validation-summary"></div><input asp-for="ReturnUrl" type="hidden"/>
-<label asp-for="Email"></label><input asp-for="Email" autocomplete="email"/><span asp-validation-for="Email" class="field-validation-error"></span>
-<label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password"/><span asp-validation-for="Password" class="field-validation-error"></span>
-<label class="check"><input asp-for="RememberMe"/> <span>Мені есте сақтау</span></label>
-<button class="btn auth-submit" type="submit">Кіру</button><div class="auth-bottom">Аккаунтың жоқ па? <a asp-action="Register">Тіркелу</a></div></form></section>
+<h1>Қайта оралуыңызбен!</h1>
+<p>Оқуды жалғастыру үшін аккаунтыңызға кіріңіз.</p>
+<form asp-action="Login" method="post" data-single-submit novalidate>
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <input asp-for="ReturnUrl" type="hidden" />
+    <div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" autocomplete="email" inputmode="email" placeholder="name@example.com" autofocus />
+        <span asp-validation-for="Email" class="field-validation-error"></span>
+    </div>
+    <div>
+        <label asp-for="Password"></label>
+        <div class="input-group">
+            <input asp-for="Password" autocomplete="current-password" />
+            <partial name="_PasswordToggle" model="@("Password")" />
+        </div>
+        <span asp-validation-for="Password" class="field-validation-error"></span>
+    </div>
+    <div class="auth-row">
+        <label class="check"><input asp-for="RememberMe" /> <span>Мені есте сақтау</span></label>
+    </div>
+    <button class="btn auth-submit" type="submit">Кіру</button>
+</form>
+<div class="auth-bottom">Аккаунтыңыз жоқ па? <a asp-action="Register">Тіркелу</a></div>

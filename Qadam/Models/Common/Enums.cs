@@ -4,7 +4,7 @@ namespace Qadam.Models.Common;
 
 public enum PublicationStatus
 {
-    [Display(Name = "Жоба (draft)")] Draft = 0,
+    [Display(Name = "Жоба")] Draft = 0,
     [Display(Name = "Жарияланған")] Published = 1,
     [Display(Name = "Архив")] Archived = 2
 }
@@ -41,7 +41,7 @@ public enum SubmissionStatus
 
 public enum AssignmentStatus
 {
-    [Display(Name = "Жоба (draft)")] Draft = 0,
+    [Display(Name = "Жоба")] Draft = 0,
     [Display(Name = "Жарияланған")] Published = 1,
     [Display(Name = "Архив")] Archived = 2
 }

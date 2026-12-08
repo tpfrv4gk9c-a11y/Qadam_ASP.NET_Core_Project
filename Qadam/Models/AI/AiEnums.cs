@@ -12,6 +12,18 @@ public enum AiRequestStatus
     [Display(Name = "Ескірген")] Expired = 4
 }
 
+/// <summary>Admin AI мониторингіндегі сервис күйі: конфигурация + соңғы нақты provider нәтижесі (жалған «Online» жоқ).</summary>
+public enum AiServiceState
+{
+    [Display(Name = "Өшірулі")] Disabled = 0,
+    [Display(Name = "Конфигурацияланбаған")] NotConfigured = 1,
+    [Display(Name = "Бапталған, бірақ тексерілмеген")] ConfiguredNotVerified = 2,
+    [Display(Name = "Қолжетімді")] Available = 3,
+    [Display(Name = "API кілті жарамсыз")] InvalidCredentials = 4,
+    [Display(Name = "Лимит шегінде (429)")] RateLimited = 5,
+    [Display(Name = "Provider қолжетімсіз")] ProviderUnavailable = 6
+}
+
 public enum AiFeature
 {
     [Display(Name = "Тест қателерін талдау")] ErrorAnalysis = 1,

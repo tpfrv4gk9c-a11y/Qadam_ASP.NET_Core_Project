@@ -1,55 +1,64 @@
 @model Course
-@{ ViewData["Title"] = "Курс контенті"; }
-<div class="dashboard-heading"><div><span class="eyebrow">КОНТЕНТ · @Model.Status.ToDisplay()</span><h1>@Model.Title</h1></div><div class="actions"><a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">← Курстарым</a><a class="btn btn-ghost" asp-controller="Tests" asp-action="Index" asp-route-courseId="@Model.Id">Тесттер</a><a class="btn btn-ghost" asp-controller="Assignments" asp-action="Index" asp-route-courseId="@Model.Id">Тапсырмалар</a></div></div>
+@{ ViewData["Title"] = "Курс мазмұны"; }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("layers")" />Курс мазмұны</span><h1>@Model.Title</h1><p><partial name="_PublicationBadge" model="Model.Status" /> Тақырыптар мен материалдарды қосыңыз, ретін өзгертіңіз және жариялаңыз.</p></div>
+    <div class="actions">
+        <a class="btn btn-ghost" asp-controller="Courses" asp-action="Index"><partial name="_Icon" model="@("arrow-left")" />Курстарым</a>
+        <a class="btn btn-ghost" asp-controller="Tests" asp-action="Index" asp-route-courseId="@Model.Id"><partial name="_Icon" model="@("clipboard")" />Тесттер</a>
+        <a class="btn btn-ghost" asp-controller="Assignments" asp-action="Index" asp-route-courseId="@Model.Id"><partial name="_Icon" model="@("terminal")" />Тапсырмалар</a>
+    </div>
+</div>
 <section class="panel">
-    <h2>Тақырып қосу</h2>
-    <form asp-action="AddTopic" method="post" class="inline-form">
+    <div class="panel-head"><h2><partial name="_Icon" model="@("plus")" />Тақырып қосу</h2></div>
+    <form asp-action="AddTopic" method="post" class="inline-form mb-0">
         <input type="hidden" name="courseId" value="@Model.Id" />
         <input name="Title" placeholder="Тақырып атауы" required maxlength="180" aria-label="Тақырып атауы" />
         <input name="Description" placeholder="Сипаттама (міндетті емес)" maxlength="1000" aria-label="Сипаттама" />
         <button class="btn" type="submit">Қосу</button>
     </form>
 </section>
-@if (Model.Topics.Count == 0) { <div class="empty-state">Әзірге тақырып жоқ.</div> }
+@if (Model.Topics.Count == 0) { <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("layers")" /></span><h2>Әзірге тақырып жоқ</h2><p>Жоғарыдағы форма арқылы бірінші тақырыпты қосыңыз.</p></div> }
 <div class="stack">
     @foreach (var topic in Model.Topics)
     {
-        <article class="panel">
-            <div class="list-row">
-                <h2>@topic.Order. @topic.Title <span class="status-badge">@topic.Status.ToDisplay()</span></h2>
+        <article class="panel topic-admin">
+            <div class="topic-head">
+                <span class="q-num">@topic.Order</span>
+                <div class="topic-title"><h2>@topic.Title</h2>@if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted-small mb-0">@topic.Description</p> }</div>
+                <partial name="_PublicationBadge" model="topic.Status" />
                 <div class="actions">
-                    <form asp-action="MoveTopic" method="post"><input type="hidden" name="id" value="@topic.Id" /><input type="hidden" name="up" value="true" /><button type="submit" title="Жоғары">↑</button></form>
-                    <form asp-action="MoveTopic" method="post"><input type="hidden" name="id" value="@topic.Id" /><input type="hidden" name="up" value="false" /><button type="submit" title="Төмен">↓</button></form>
-                    <a asp-action="EditTopic" asp-route-id="@topic.Id">Өзгерту</a>
-                    @foreach (var st in Enum.GetValues<PublicationStatus>().Where(s => s != topic.Status))
-                    {
-                        <form asp-action="SetTopicStatus" method="post"><input type="hidden" name="id" value="@topic.Id" /><input type="hidden" name="status" value="@st" /><button type="submit">→ @st.ToDisplay()</button></form>
-                    }
+                    <form asp-action="MoveTopic" method="post"><input type="hidden" name="id" value="@topic.Id" /><input type="hidden" name="up" value="true" /><button class="icon-btn" type="submit" title="Жоғары жылжыту" aria-label="Тақырыпты жоғары жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                    <form asp-action="MoveTopic" method="post"><input type="hidden" name="id" value="@topic.Id" /><input type="hidden" name="up" value="false" /><button class="icon-btn flip" type="submit" title="Төмен жылжыту" aria-label="Тақырыпты төмен жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                    <a class="btn btn-small btn-plain" asp-action="EditTopic" asp-route-id="@topic.Id"><partial name="_Icon" model="@("edit")" />Өзгерту</a>
+                    <partial name="_StatusActions" model="@(("SetTopicStatus", topic.Id, topic.Status, "Тақырыпты"))" />
                 </div>
             </div>
-            @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted">@topic.Description</p> }
+            <div class="resource-admin-list">
             @foreach (var r in topic.Resources)
             {
-                <div class="list-row">
-                    <span>@r.Order. @r.Title <span class="status-badge">@r.Type.ToDisplay()</span> <span class="status-badge">@r.Status.ToDisplay()</span>@if (!r.IsRequired) { <small class="muted"> · міндетті емес</small> }</span>
+                <div class="resource-admin">
+                    <span class="muted-small tabular">@r.Order.</span>
+                    <div class="resource-admin-title"><b>@r.Title</b><span class="row"><span class="tag">@r.Type.ToDisplay()</span><partial name="_PublicationBadge" model="r.Status" />@if (!r.IsRequired) { <span class="muted-small">міндетті емес</span> }</span></div>
                     <div class="actions">
-                        <form asp-action="MoveResource" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="up" value="true" /><button type="submit" title="Жоғары">↑</button></form>
-                        <form asp-action="MoveResource" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="up" value="false" /><button type="submit" title="Төмен">↓</button></form>
-                        <a asp-action="EditResource" asp-route-id="@r.Id">Өзгерту</a>
-                        @if (r.Status != PublicationStatus.Archived) { <form asp-action="SetResourceStatus" method="post" data-confirm="Материалды архивтеу керек пе?"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="status" value="Archived" /><button type="submit">Архив</button></form> }
-                        @if (r.Status != PublicationStatus.Published) { <form asp-action="SetResourceStatus" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="status" value="Published" /><button type="submit">Жариялау</button></form> }
-                        @if (r.Status == PublicationStatus.Published) { <form asp-action="SetResourceStatus" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="status" value="Draft" /><button type="submit">Draft</button></form> }
+                        <form asp-action="MoveResource" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="up" value="true" /><button class="icon-btn" type="submit" title="Жоғары жылжыту" aria-label="Материалды жоғары жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                        <form asp-action="MoveResource" method="post"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="up" value="false" /><button class="icon-btn flip" type="submit" title="Төмен жылжыту" aria-label="Материалды төмен жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                        <a class="btn btn-small btn-plain" asp-action="EditResource" asp-route-id="@r.Id"><partial name="_Icon" model="@("edit")" />Өзгерту</a>
+                        <partial name="_StatusActions" model="@(("SetResourceStatus", r.Id, r.Status, "Материалды"))" />
                     </div>
                 </div>
             }
-            <details>
-                <summary>Материал қосу</summary>
-                <form asp-action="AddResource" method="post" class="form-panel">
+            @if (topic.Resources.Count == 0) { <p class="muted-small">Бұл тақырыпта материал жоқ.</p> }
+            </div>
+            <details class="add-resource">
+                <summary><partial name="_Icon" model="@("plus")" />Материал қосу</summary>
+                <form asp-action="AddResource" method="post" class="form-panel full">
                     <input type="hidden" name="TopicId" value="@topic.Id" />
-                    <label for="title-@topic.Id">Атауы</label><input id="title-@topic.Id" name="Title" required maxlength="180" />
-                    <label for="type-@topic.Id">Түрі</label><select id="type-@topic.Id" name="Type">@foreach (var t in Enum.GetValues<ResourceType>()) { <option value="@t">@t.ToDisplay()</option> }</select>
-                    <label for="content-@topic.Id">Мазмұны (## тақырып, - тізім, ``` код блогы)</label><textarea id="content-@topic.Id" name="Content" rows="10" maxlength="24000"></textarea>
-                    <label for="url-@topic.Id">Сыртқы URL (видео/құжат/сілтеме үшін міндетті)</label><input id="url-@topic.Id" name="ExternalUrl" type="url" maxlength="2048" placeholder="https://..." />
+                    <div class="form-grid">
+                        <div class="field"><label for="title-@topic.Id">Атауы</label><input id="title-@topic.Id" name="Title" required maxlength="180" /></div>
+                        <div class="field"><label for="type-@topic.Id">Түрі</label><select id="type-@topic.Id" name="Type">@foreach (var t in Enum.GetValues<ResourceType>()) { <option value="@t">@t.ToDisplay()</option> }</select></div>
+                    </div>
+                    <div class="field"><label for="content-@topic.Id">Мазмұны</label><textarea id="content-@topic.Id" name="Content" rows="10" maxlength="24000" class="code-input"></textarea><span class="field-hint">Пішімдеу: <code>## тақырып</code>, <code>- тізім</code>, <code>```python … ```</code> код блогы, <code>**қалың**</code>.</span></div>
+                    <div class="field"><label for="url-@topic.Id">Сыртқы URL</label><input id="url-@topic.Id" name="ExternalUrl" type="url" maxlength="2048" placeholder="https://..." /><span class="field-hint">Видео, құжат және сілтеме түрлері үшін міндетті.</span></div>
                     <label class="check"><input name="IsRequired" type="checkbox" value="true" checked /><span>Міндетті (прогреске есептеледі)</span></label><input type="hidden" name="IsRequired" value="false" />
                     <button class="btn" type="submit">Материал қосу</button>
                 </form>

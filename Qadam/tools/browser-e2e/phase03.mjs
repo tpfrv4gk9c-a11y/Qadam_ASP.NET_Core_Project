@@ -1,16 +1,17 @@
 // Qadam Phase 03 — AI & Personalized Learning: нақты браузердегі E2E (Playwright-core + жүйелік Chrome).
-// AI provider — ЖЕРГІЛІКТІ MOCK (mock-groq.mjs), НАҚТЫ Groq ЕМЕС. Қосымша Testing ортасында, бос уақытша базамен іске қосылады — docs/ai-testing.md.
+// AI provider — ЖЕРГІЛІКТІ MOCK (mock-groq.mjs), НАҚТЫ Groq ЕМЕС. Қосымша Testing ортасында, бос уақытша базамен іске қосылады — README.md, «Тесттер» бөлімі.
 // Credentials тек environment variables арқылы; скриншоттарда құпия мән жоқ.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
 
 const B = process.env.QADAM_BASE_URL ?? 'http://localhost:5299';
 const MOCK = process.env.MOCK_GROQ_URL ?? 'http://127.0.0.1:5998';
 const MOCK_KEY = process.env.MOCK_GROQ_KEY;
 const ADMIN_EMAIL = process.env.QADAM_E2E_ADMIN_EMAIL, ADMIN_PASSWORD = process.env.QADAM_E2E_ADMIN_PASSWORD;
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD || !MOCK_KEY) { console.error('QADAM_E2E_ADMIN_EMAIL, QADAM_E2E_ADMIN_PASSWORD, MOCK_GROQ_KEY орнатыңыз.'); process.exit(2); }
-const SHOTS = (process.env.QADAM_SHOTS_DIR ?? fileURLToPath(new URL('./shots-phase03/', import.meta.url))).replace(/[/]?$/, '/');
+const SHOTS = (process.env.QADAM_SHOTS_DIR ?? path.join(os.tmpdir(), 'qadam-e2e', 'shots-phase03')).replace(/[/]?$/, '/');
 fs.mkdirSync(SHOTS, { recursive: true });
 const stamp = Date.now().toString().slice(-6);
 const PASS = 'E2eStrong2026A';
@@ -54,7 +55,14 @@ async function register(page, name, email) {
   await page.fill('#Password', PASS); await page.fill('#ConfirmPassword', PASS);
   await Promise.all([page.waitForNavigation(), page.click('button.auth-submit')]);
 }
-const submitIn = async (page, formSel) => Promise.all([page.waitForNavigation(), page.locator(formSel).locator('button[type=submit]').first().click()]);
+// Растау қажет формалар (data-confirm) сайттың өз модаль терезесі арқылы расталады.
+const submitIn = async (page, formSel) => {
+  const form = page.locator(formSel).first();
+  if ((await form.getAttribute('data-confirm')) === null)
+    return Promise.all([page.waitForNavigation(), form.locator('button[type=submit]').first().click()]);
+  await form.locator('button[type=submit]').first().click();
+  return Promise.all([page.waitForNavigation(), page.locator('dialog.modal[open] [data-confirm-ok]').click()]);
+};
 async function takeTest(page, courseId, pass) {
   await page.goto(`${B}/Student/Learning/Course/${courseId}`);
   await Promise.all([page.waitForNavigation(), page.locator('form[action*="/Student/Tests/Start"] button').first().click()]);
@@ -335,7 +343,7 @@ S('Сұхбатты өшіру (растаумен)');
 await student.goto(B + '/Student/Ai');
 await submitIn(student, 'form[action="/Student/Ai/Consent"]');
 await student.goto(convUrl);
-await Promise.all([student.waitForNavigation(), student.locator('form[action*="/Student/Tutor/Delete"] button').click()]);
+await submitIn(student, 'form[action*="/Student/Tutor/Delete"]');
 const gone = await student.goto(convUrl);
 check(gone.status() === 404, 'Өшірілген сұхбат 404');
 

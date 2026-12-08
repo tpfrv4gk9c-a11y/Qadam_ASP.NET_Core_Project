@@ -10,7 +10,7 @@ public sealed class AiConversation : BaseEntity
     [Required] public string UserId { get; set; } = string.Empty;
     public ApplicationUser User { get; set; } = null!;
     [Required, MaxLength(120)] public string Title { get; set; } = "Жаңа сұхбат";
-    /// <summary>Active — жалғыз күй; жою физикалық орындалады (retention: docs/ai-security-privacy.md).</summary>
+    /// <summary>Active — жалғыз күй; жою физикалық орындалады (сұхбатты өшіру хабарламаларды да толық жояды).</summary>
     [Required, MaxLength(20)] public string Status { get; set; } = "Active";
     public DateTime LastMessageAt { get; set; } = DateTime.UtcNow;
     public ICollection<AiMessage> Messages { get; set; } = [];

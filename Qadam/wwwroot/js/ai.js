@@ -7,10 +7,10 @@
     const stop = form.querySelector('[data-ai-stop]');
     if (submit) {
       if (loading) {
-        submit.dataset.originalText = submit.textContent;
+        submit.dataset.originalHtml = submit.innerHTML;
         submit.textContent = submit.dataset.loadingText || 'Күтіңіз…';
-      } else if (submit.dataset.originalText) {
-        submit.textContent = submit.dataset.originalText;
+      } else if (submit.dataset.originalHtml) {
+        submit.innerHTML = submit.dataset.originalHtml;
       }
       submit.disabled = loading;
       submit.setAttribute('aria-busy', String(loading));
@@ -34,6 +34,7 @@
       fetch(form.action, { method: 'POST', body: new FormData(form), signal: controller.signal, credentials: 'same-origin', redirect: 'follow' })
         .then(response => {
           if (response.status === 429) throw new Error('Тым көп сұраныс. Бір минуттан кейін қайталаңыз.');
+          if (response.status === 503) throw new Error('Кешірім өтінеміз, жасанды интеллект (AI) қазір жұмыс істеп тұрған жоқ.');
           if (!response.ok) throw new Error('Сұраныс орындалмады (' + response.status + ').');
           window.location.assign(response.url);
         })
@@ -67,20 +68,7 @@
     });
   });
 
-  const copyText = (text, button) => {
-    const done = () => { const old = button.lastChild.textContent; button.lastChild.textContent = 'Көшірілді'; setTimeout(() => { button.lastChild.textContent = old; }, 1500); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {});
-  };
-  document.addEventListener('click', e => {
-    const codeBtn = e.target.closest('[data-copy-code]');
-    if (codeBtn) { copyText(codeBtn.parentElement.querySelector('pre')?.innerText || '', codeBtn); return; }
-    const answerBtn = e.target.closest('[data-copy-answer]');
-    if (answerBtn) copyText(answerBtn.parentElement.querySelector('.ai-content')?.innerText || '', answerBtn);
-  });
-
-  document.querySelectorAll('form[data-confirm]').forEach(form => {
-    form.addEventListener('submit', e => { if (!window.confirm(form.dataset.confirm)) e.preventDefault(); });
-  });
+  // Көшіру және растау терезесі — site.js (бүкіл сайтқа ортақ).
 
   // Сұхбатты соңғы хабарламаға айналдыру.
   const log = document.getElementById('chat-log');

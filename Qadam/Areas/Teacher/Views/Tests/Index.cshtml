@@ -1,22 +1,35 @@
 @model IReadOnlyList<Test>
 @{ var course = (Course)ViewBag.Course; ViewData["Title"] = "Тесттер"; }
-<div class="dashboard-heading"><div><span class="eyebrow">ТЕСТТЕР</span><h1>@course.Title</h1></div><a class="btn btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@course.Id">← Контент</a></div>
-<section class="panel">
-    <h2>Жаңа тест</h2>
-    <form asp-action="Create" method="post" class="form-panel">
-        <input type="hidden" name="courseId" value="@course.Id" />
-        <label for="Title">Атауы</label><input id="Title" name="Title" required maxlength="180" />
-        <label for="Description">Сипаттама</label><input id="Description" name="Description" maxlength="1500" />
-        <label for="TopicId">Тақырып (міндетті емес)</label><select id="TopicId" name="TopicId" asp-items="ViewBag.Topics"><option value="">— бүкіл курс —</option></select>
-        <label for="PassingPercentage">Өту балы, %</label><input id="PassingPercentage" name="PassingPercentage" type="number" min="0" max="100" value="70" />
-        <label for="TimeLimitMinutes">Уақыт шегі, минут</label><input id="TimeLimitMinutes" name="TimeLimitMinutes" type="number" min="1" max="240" value="30" />
-        <button class="btn" type="submit">Тест құру (draft)</button>
-    </form>
-</section>
-@if (Model.Count == 0) { <div class="empty-state">Тест жоқ.</div> }
-<div class="card-grid">
-    @foreach (var t in Model)
-    {
-        <article class="panel"><span class="status-badge">@t.Status.ToDisplay()</span><h3>@t.Title</h3><p>@t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%@(t.Topic is null ? "" : $" · {t.Topic.Title}")</p><a class="text-link" asp-action="Manage" asp-route-id="@t.Id">Басқару →</a></article>
-    }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("clipboard")" />Тесттер</span><h1>@course.Title</h1><p>Тест жоба күйінде құрылады — сұрақтарды қосып, содан кейін жариялаңыз.</p></div>
+    <a class="btn btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@course.Id"><partial name="_Icon" model="@("arrow-left")" />Мазмұнға</a>
+</div>
+<div class="split">
+    <div>
+        @if (Model.Count == 0) { <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("clipboard")" /></span><h2>Тест жоқ</h2><p>Оң жақтағы форма арқылы бірінші тестті құрыңыз.</p></div> }
+        <div class="stack">
+            @foreach (var t in Model)
+            {
+                <a class="panel test-admin-card" asp-action="Manage" asp-route-id="@t.Id">
+                    <div class="row"><h3 class="mb-0">@t.Title</h3><partial name="_PublicationBadge" model="t.Status" /></div>
+                    <p class="muted-small mb-0">@t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%@(t.Topic is null ? " · бүкіл курс" : $" · {t.Topic.Title}")</p>
+                    <span class="text-link">Басқару<partial name="_Icon" model="@("arrow-right")" /></span>
+                </a>
+            }
+        </div>
+    </div>
+    <section class="form-panel full">
+        <h2>Жаңа тест</h2>
+        <form asp-action="Create" method="post" data-single-submit>
+            <input type="hidden" name="courseId" value="@course.Id" />
+            <div class="field"><label for="Title">Атауы</label><input id="Title" name="Title" required maxlength="180" /></div>
+            <div class="field"><label for="Description">Сипаттама</label><input id="Description" name="Description" maxlength="1500" /></div>
+            <div class="field"><label for="TopicId">Тақырып (міндетті емес)</label><select id="TopicId" name="TopicId" asp-items="ViewBag.Topics"><option value="">— бүкіл курс —</option></select></div>
+            <div class="form-grid">
+                <div class="field"><label for="PassingPercentage">Өту балы, %</label><input id="PassingPercentage" name="PassingPercentage" type="number" min="0" max="100" value="70" /></div>
+                <div class="field"><label for="TimeLimitMinutes">Уақыт шегі, мин</label><input id="TimeLimitMinutes" name="TimeLimitMinutes" type="number" min="1" max="240" value="30" /></div>
+            </div>
+            <button class="btn" type="submit"><partial name="_Icon" model="@("plus")" />Тест құру</button>
+        </form>
+    </section>
 </div>

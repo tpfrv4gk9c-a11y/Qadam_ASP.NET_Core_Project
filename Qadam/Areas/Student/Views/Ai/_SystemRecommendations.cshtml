@@ -1,13 +1,16 @@
 @model IReadOnlyList<SystemRecommendation>
+@* Детерминистік серверлік ұсыным — AI емес, анық белгіленеді. *@
 @if (Model.Count > 0)
 {
-    <section class="panel system-recs">
-        <h3><partial name="_Icon" model="@("compass")" />Жүйелік ұсыным</h3>
-        <p class="muted-small">AI емес: прогресс пен тест нәтижелеріңізден сервер есептеген ұсыныс.</p>
+    <section class="system-recs">
+        <div class="system-recs-head">
+            <h3><partial name="_Icon" model="@("compass")" />Жүйелік ұсыным — AI емес</h3>
+            <p class="muted-small">Прогресс пен тест нәтижелеріңізден сервер есептеген ұсыныс.</p>
+        </div>
         <ul class="resource-links">
         @foreach (var r in Model)
         {
-            <li><a asp-area="Student" asp-controller="Learning" asp-action="Resource" asp-route-id="@r.ResourceId"><partial name="_Icon" model="@("book")" />@r.ResourceTitle</a> <span class="muted-small">· @r.CourseTitle · @r.Reason</span></li>
+            <li><a asp-area="Student" asp-controller="Learning" asp-action="Resource" asp-route-id="@r.ResourceId"><partial name="_Icon" model="@("book")" /><span><b>@r.ResourceTitle</b><small>@r.CourseTitle · @r.Reason</small></span></a></li>
         }
         </ul>
     </section>

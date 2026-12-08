@@ -17,7 +17,9 @@ public sealed class UsersController(UserManager<ApplicationUser> users, Applicat
 {
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    public async Task<IActionResult> Index(string? search, string? role)
+    public const int PageSize = 25;
+
+    public async Task<IActionResult> Index(string? search, string? role, int page = 1)
     {
         var query = db.Users.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
@@ -30,11 +32,15 @@ public sealed class UsersController(UserManager<ApplicationUser> users, Applicat
             var userIds = db.UserRoles.Where(x => x.RoleId == db.Roles.Where(r => r.Name == role).Select(r => r.Id).FirstOrDefault()).Select(x => x.UserId);
             query = query.Where(x => userIds.Contains(x.Id));
         }
-        var list = await query.OrderBy(x => x.FullName).Take(500).ToListAsync();
-        var roleMap = (await db.UserRoles.Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name }).ToListAsync())
+        var total = await query.CountAsync();
+        var pageCount = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+        page = Math.Clamp(page, 1, pageCount);
+        var list = await query.OrderBy(x => x.FullName).ThenBy(x => x.Id).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+        var ids = list.Select(x => x.Id).ToList();
+        var roleMap = (await db.UserRoles.Where(ur => ids.Contains(ur.UserId)).Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name }).ToListAsync())
             .GroupBy(x => x.UserId).ToDictionary(x => x.Key, x => string.Join(", ", x.Select(y => y.Name)));
         var now = DateTimeOffset.UtcNow;
-        ViewBag.RoleFilter = role; ViewBag.Search = search;
+        ViewBag.RoleFilter = role; ViewBag.Search = search; ViewBag.Page = page; ViewBag.PageCount = pageCount; ViewBag.Total = total;
         return View(list.Select(u => new AdminUserRow(u.Id, u.FullName, u.Email ?? string.Empty, roleMap.GetValueOrDefault(u.Id, "—"), u.IsActive,
             u.LockoutEnd.HasValue && u.LockoutEnd > now, u.CreatedAt)).ToList());
     }

@@ -5,50 +5,75 @@
     var inProgress = Model.Courses.Where(c => !Model.IsCompleted(c)).ToList();
     var completed = Model.Courses.Where(Model.IsCompleted).ToList();
     string[] dayNames = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"];
+    var fullName = User.FindFirst(Qadam.Data.Identity.QadamClaimsPrincipalFactory.FullNameClaim)?.Value;
+    var firstName = string.IsNullOrWhiteSpace(fullName) ? null : fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
-<div class="dashboard-heading"><div><span class="eyebrow">STUDENT</span><h1>Оқу тақтасы</h1></div><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
+<div class="dashboard-heading">
+    <div><span class="eyebrow">Студент</span><h1>@(firstName is null ? "Сәлем!" : $"Сәлем, {firstName}!")</h1><p>Бүгінгі оқуыңызды жалғастырыңыз — әр аяқталған сабақ сізді келесі деңгейге жақындатады.</p></div>
+    <a class="btn" asp-area="" asp-controller="Courses" asp-action="Index"><partial name="_Icon" model="@("compass")" />Курс каталогы</a>
+</div>
 
 @if (g is not null)
 {
-    <partial name="_LevelCard" model="g.Level" />
+    <div class="dash-hero">
+        <partial name="_LevelCard" model="g.Level" />
+        <section class="panel streak-card" aria-labelledby="streak-title">
+            <div class="panel-head"><h2 id="streak-title"><partial name="_Icon" model="@("flame")" />Қатарынан күн</h2><span class="muted-small">@g.Streak.TimeZoneLabel</span></div>
+            <div class="streak-numbers">
+                <div><b>@g.Streak.Current</b><span>ағымдағы</span></div>
+                <div><b>@g.Streak.Longest</b><span>ең ұзақ</span></div>
+                <div><b>@g.Streak.ActiveDays</b><span>белсенді күн</span></div>
+            </div>
+            <div class="week-strip" role="list" aria-label="Соңғы 7 күндегі белсенділік">
+                @foreach (var d in g.Streak.Last7Days)
+                {
+                    var label = dayNames[((int)d.Date.DayOfWeek + 6) % 7];
+                    <span role="listitem" title="@d.Date.ToString("dd.MM.yyyy"): @d.Actions әрекет"><i class="@(d.Actions > 0 ? "on" : null) @(d.Date == g.Streak.Today ? "today" : null)">@(d.Actions > 0 ? d.Actions.ToString() : "")</i>@label<span class="visually-hidden">: @d.Actions әрекет</span></span>
+                }
+            </div>
+            <p class="muted-small mb-0">Кешегі қатар бүгін күн аяқталғанша сақталады.</p>
+        </section>
+    </div>
     <div class="metric-grid">
         <div class="metric"><div class="metric-head"><span>Барлық XP</span><partial name="_Icon" model="@("bolt")" /></div><b>@g.Level.TotalXp</b><small>Осы апта: +@g.WeeklyXp XP</small></div>
         <div class="metric"><div class="metric-head"><span>Деңгей</span><partial name="_Icon" model="@("arrow-up")" /></div><b>@g.Level.Level</b><small>Келесі деңгейге @g.Level.XpToNextLevel XP</small></div>
-        <div class="metric"><div class="metric-head"><span>Қатарынан күн</span><partial name="_Icon" model="@("flame")" /></div><b>@g.Streak.Current</b><small>Ең ұзақ: @g.Streak.Longest күн · белсенді күн: @g.Streak.ActiveDays</small></div>
         <div class="metric"><div class="metric-head"><span>Жетістіктер</span><partial name="_Icon" model="@("trophy")" /></div><b>@g.AchievementsUnlocked / @g.AchievementsTotal</b><small><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="Achievements">Барлығын көру</a></small></div>
+        <div class="metric"><div class="metric-head"><span>Рейтингтегі орын</span><partial name="_Icon" model="@("users")" /></div><b>@(g.AllTimeRank is { } rank ? $"#{rank.Rank}" : "—")</b><small>@(g.AllTimeRank is not null ? "барлық уақыт" : g.LeaderboardOptIn ? "әзірге XP жоқ" : "рейтингке қатыспайсыз")</small></div>
     </div>
 }
 
 @if (Model.NextAction is { } next)
 {
     <section class="panel next-action">
-        <div><span class="eyebrow">КЕЛЕСІ ҚАДАМ</span><h3>@next.Title</h3><p>@next.Description</p></div>
-        <a class="btn" asp-area="@next.Area" asp-controller="@next.Controller" asp-action="@next.Action" asp-route-id="@next.RouteId">Бастау</a>
+        <span class="icon-chip"><partial name="_Icon" model="@("play")" /></span>
+        <div><span class="eyebrow">Келесі қадам</span><h3>@next.Title</h3><p class="muted mb-0">@next.Description</p></div>
+        <a class="btn" asp-area="@next.Area" asp-controller="@next.Controller" asp-action="@next.Action" asp-route-id="@next.RouteId">Бастау<partial name="_Icon" model="@("arrow-right")" /></a>
     </section>
 }
 
-<div class="metric-grid">
-    <div class="metric"><b>@Model.Courses.Count</b><span>Тіркелген курс</span></div>
-    <div class="metric"><b>@Model.CompletedCourses</b><span>Аяқталған курс</span></div>
-    <div class="metric"><b>@Model.CompletedResources</b><span>Аяқталған сабақ</span></div>
-    <div class="metric"><b>@Model.PassedAttempts / @Model.CompletedAttempts</b><span>Өткен / тапсырған тест</span></div>
+<div class="stat-strip" role="list" aria-label="Оқу көрсеткіштері">
+    <div role="listitem"><b>@Model.Courses.Count</b><span>Тіркелген курс</span></div>
+    <div role="listitem"><b>@Model.CompletedCourses</b><span>Аяқталған курс</span></div>
+    <div role="listitem"><b>@Model.CompletedResources</b><span>Аяқталған сабақ</span></div>
+    <div role="listitem"><b>@Model.PassedAttempts / @Model.CompletedAttempts</b><span>Өткен / тапсырған тест</span></div>
 </div>
 
 @if (Model.Ai is { } ai)
 {
     <section class="panel ai-dashboard" aria-labelledby="ai-dash-title">
-        <div class="section-title"><h2 id="ai-dash-title"><partial name="_Icon" model="@("sparkle")" />AI көмекші</h2><a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Index">Барлық AI функциялары →</a></div>
-        @if (!ai.AiAvailable) { <p class="muted-small">AI қазір конфигурацияланбаған — төменде жүйелік (AI емес) ұсыныстар.</p> }
-        else if (!ai.HasConsent) { <p class="muted-small">AI функцияларын қосу үшін <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Index">келісім беріңіз</a>.</p> }
+        <div class="panel-head"><h2 id="ai-dash-title"><partial name="_Icon" model="@("sparkle")" />AI көмекші</h2><a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Index">Барлық AI функциялары<partial name="_Icon" model="@("arrow-right")" /></a></div>
+        @if (!ai.AiAvailable) { <partial name="_AiUnavailable" model="@("compact")" /> }
+        else if (!ai.HasConsent) { <p class="notice plain">AI функцияларын қосу үшін <a asp-area="Student" asp-controller="Ai" asp-action="Index">келісім беріңіз</a>.</p> }
         <div class="two-column">
             <div>
                 @if (ai.Recommendations.Count > 0)
                 {
-                    <h3>AI ұсынған материалдар</h3>
+                    <h3 class="sub-title">AI ұсынған материалдар</h3>
                     <ul class="resource-links ai-generated">
                     @foreach (var r in ai.Recommendations)
                     {
-                        <li><form method="post" asp-area="Student" asp-controller="Ai" asp-action="OpenRecommendation" asp-route-id="@r.Id" class="inline"><button class="link-btn" type="submit"><partial name="_Icon" model="@("book")" />@r.ResourceTitle</button></form> <span class="muted-small">· @r.Purpose.ToDisplay() · @r.Reason</span></li>
+                        <li><form method="post" asp-area="Student" asp-controller="Ai" asp-action="OpenRecommendation" asp-route-id="@r.Id" class="inline"><button class="link-btn" type="submit"><partial name="_Icon" model="@("book")" /><span><b>@r.ResourceTitle</b><small>@r.Purpose.ToDisplay() · @r.Reason</small></span></button></form></li>
                     }
                     </ul>
                 }
@@ -56,141 +81,125 @@
                 {
                     <partial name="~/Areas/Student/Views/Ai/_SystemRecommendations.cshtml" model="ai.SystemRecommendations" />
                 }
+                else { <p class="muted-small">Ұсыныс алу үшін курсқа тіркеліңіз.</p> }
                 @if (ai.HasConsent && ai.AiAvailable && ai.HasEnrollments)
                 {
                     <form method="post" asp-area="Student" asp-controller="Ai" asp-action="GenerateRecommendations" data-ai-form>
                         <input type="hidden" name="returnUrl" value="@Url.Action("Index")" />
-                        <button class="btn btn-small" type="submit" data-loading-text="AI таңдап жатыр…">@(ai.Recommendations.Count > 0 ? "AI ұсынысын жаңарту" : "AI ұсынысын алу")</button>
+                        <button class="btn btn-small btn-soft" type="submit" data-loading-text="AI таңдап жатыр…"><partial name="_Icon" model="@("sparkle")" />@(ai.Recommendations.Count > 0 ? "AI ұсынысын жаңарту" : "AI ұсынысын алу")</button>
                     </form>
                 }
             </div>
             <div>
-                <h3>Әлсіз тақырыптар</h3>
-                @if (ai.WeakTopics.Count == 0) { <p class="muted-small">Әзірге анықталмады (тест/тапсырма нәтижелерінен есептеледі).</p> }
-                else { <ul>@foreach (var t in ai.WeakTopics) { <li>@t.Title <span class="muted-small">· @t.CourseTitle@(t.AverageTestPercent is { } p ? $" · орташа {p:0.#}%" : "")</span></li> }</ul> }
-                @if (ai.LatestAnalysis is { } la) { <p>Соңғы AI талдауы: <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="Analysis" asp-route-id="@la.AttemptId">@la.Test</a></p> }
-                @if (ai.Plan is { } plan) { <p>Оқу жоспары: <a class="text-link inline" asp-area="Student" asp-controller="Ai" asp-action="StudyPlan" asp-route-courseId="@plan.CourseId">@plan.CourseTitle — @plan.CompletedDays/@plan.TrackableDays күн</a></p> }
-                <a class="btn btn-small btn-ghost" asp-area="Student" asp-controller="Tutor" asp-action="Index"><partial name="_Icon" model="@("chat")" />AI Tutor-дан сұрау</a>
+                <h3 class="sub-title">Әлсіз тақырыптар</h3>
+                @if (ai.WeakTopics.Count == 0) { <p class="muted-small">Әзірге анықталмады (тест және тапсырма нәтижелерінен есептеледі).</p> }
+                else { <ul class="weak-list">@foreach (var t in ai.WeakTopics) { <li><b>@t.Title</b><span class="muted-small">@t.CourseTitle@(t.AverageTestPercent is { } p ? $" · орташа {p:0.#}%" : "")</span></li> }</ul> }
+                <div class="ai-links">
+                    @if (ai.LatestAnalysis is { } la) { <a class="list-row" asp-area="Student" asp-controller="Ai" asp-action="Analysis" asp-route-id="@la.AttemptId"><span><partial name="_Icon" model="@("target")" /> Соңғы AI талдауы: @la.Test</span><partial name="_Icon" model="@("chevron-right")" /></a> }
+                    @if (ai.Plan is { } plan) { <a class="list-row" asp-area="Student" asp-controller="Ai" asp-action="StudyPlan" asp-route-courseId="@plan.CourseId"><span><partial name="_Icon" model="@("plan")" /> Оқу жоспары: @plan.CourseTitle — @plan.CompletedDays/@plan.TrackableDays күн</span><partial name="_Icon" model="@("chevron-right")" /></a> }
+                    <a class="list-row" asp-area="Student" asp-controller="Tutor" asp-action="Index"><span><partial name="_Icon" model="@("chat")" /> AI Tutor-дан сұрау</span><partial name="_Icon" model="@("chevron-right")" /></a>
+                </div>
             </div>
         </div>
     </section>
 }
 
-<h2>Курстарым</h2>
+<div class="section-title"><h2><partial name="_Icon" model="@("book-open")" />Менің курстарым</h2><a class="text-link inline" asp-area="" asp-controller="Courses" asp-action="Index">Жаңа курс табу<partial name="_Icon" model="@("arrow-right")" /></a></div>
 @if (Model.Courses.Count == 0)
 {
-    <div class="empty-state"><p>Әзірге курсқа тіркелмедіңіз.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Каталогты ашу</a></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("book")" /></span><h3>Әзірге курсқа тіркелмедіңіз</h3><p>Каталогтан қызықты курсты таңдап, алғашқы сабағыңызды бастаңыз.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Каталогты ашу</a></div>
 }
 else
 {
-    @if (inProgress.Count > 0)
-    {
-        <div class="section-title"><h3>Оқылып жатқан (@inProgress.Count)</h3></div>
-        <div class="card-grid">
-            @foreach (var c in inProgress)
-            {
-                <article class="panel">
-                    <span class="status-badge">@($"{c.Progress:0.##}%")</span>
-                    <h3>@c.Title</h3>
-                    <div class="progress" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
-                    <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Жалғастыру →</a>
-                </article>
-            }
-        </div>
-    }
-    @if (completed.Count > 0)
-    {
-        <div class="section-title"><h3>Аяқталған (@completed.Count)</h3></div>
-        <div class="card-grid">
-            @foreach (var c in completed)
-            {
-                <article class="panel">
-                    <span class="status-badge">Аяқталды</span>
-                    <h3>@c.Title</h3>
-                    <div class="progress" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><i style="width:@c.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
-                    <a class="text-link" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">Курсқа өту →</a>
-                </article>
-            }
-        </div>
-    }
-    <p class="muted-small">Курс аяқталуы тек міндетті жарияланған материалдар бойынша есептеледі; тесттер мен тапсырмалар курс прогресіне кірмейді, бірақ өз XP-ін береді.</p>
+    @if (inProgress.Count > 0) { <h3 class="sub-title">Оқылып жатқан (@inProgress.Count)</h3> }
+    <div class="card-grid course-progress-grid">
+        @foreach (var c in inProgress)
+        {
+            <a class="panel course-progress" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">
+                <partial name="_CourseBadge" model="@((c.Title, c.Slug))" />
+                <h3>@c.Title</h3>
+                <div class="progress-label"><span>Прогресс</span><b>@($"{c.Progress:0.##}%")</b></div>
+                <div class="progress" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", inv)"><i style="width:@c.Progress.ToString("0.##", inv)%"></i></div>
+                <span class="text-link">Жалғастыру<partial name="_Icon" model="@("arrow-right")" /></span>
+            </a>
+        }
+    </div>
+    @if (completed.Count > 0) { <h3 class="sub-title">Аяқталған (@completed.Count)</h3> }
+    <div class="card-grid course-progress-grid">
+        @foreach (var c in completed)
+        {
+            <a class="panel course-progress done" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.CourseId">
+                <partial name="_CourseBadge" model="@((c.Title, c.Slug))" />
+                <h3>@c.Title</h3>
+                <div class="progress-label"><span><span class="status-badge ok"><partial name="_Icon" model="@("tick")" />Аяқталды</span></span><b>@($"{c.Progress:0.##}%")</b></div>
+                <div class="progress success" role="progressbar" aria-label="@c.Title прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@c.Progress.ToString("0", inv)"><i style="width:@c.Progress.ToString("0.##", inv)%"></i></div>
+                <span class="text-link">Курсқа өту<partial name="_Icon" model="@("arrow-right")" /></span>
+            </a>
+        }
+    </div>
+    <p class="muted-small">Курс прогресі тек міндетті жарияланған материалдар бойынша есептеледі; тесттер мен тапсырмалар өз XP-ін береді.</p>
 }
 
 <div class="two-column">
-    <section>
-        <h2>Соңғы тест нәтижелері</h2>
-        @if (Model.RecentAttempts.Count == 0) { <p class="muted">Әзірге тест тапсырылмаған.</p> }
-        else
+    <section class="panel">
+        <div class="panel-head"><h2><partial name="_Icon" model="@("clipboard")" />Соңғы тесттер</h2><a class="text-link inline" asp-area="Student" asp-controller="Tests" asp-action="History">Тарих</a></div>
+        @if (Model.RecentAttempts.Count == 0) { <p class="muted-small mb-0">Әзірге тест тапсырылмаған.</p> }
+        @foreach (var a in Model.RecentAttempts)
         {
-            <div class="table-wrap"><table><thead><tr><th>Тест</th><th>Нәтиже</th><th>Күй</th><th></th></tr></thead><tbody>
-                @foreach (var a in Model.RecentAttempts)
-                {
-                    <tr><td>@a.TestTitleSnapshot</td><td>@a.Percentage.ToString("0.##")%</td><td><span class="status-badge">@(a.Passed ? "Өтті" : "Өтпеді")</span></td><td><a asp-area="Student" asp-controller="Tests" asp-action="Result" asp-route-id="@a.PublicId">Ашу</a></td></tr>
-                }
-            </tbody></table></div>
+            <a class="list-row" asp-area="Student" asp-controller="Tests" asp-action="Result" asp-route-id="@a.PublicId"><span>@a.TestTitleSnapshot</span><span class="row"><b class="tabular">@a.Percentage.ToString("0.##")%</b><span class="status-badge @(a.Passed ? "ok" : "danger")">@(a.Passed ? "Өтті" : "Өтпеді")</span></span></a>
         }
     </section>
-    <section>
-        <h2>Тапсырмалар</h2>
+    <section class="panel">
+        <div class="panel-head"><h2><partial name="_Icon" model="@("terminal")" />Тапсырмалар</h2><a class="text-link inline" asp-area="Student" asp-controller="Assignments" asp-action="Index">Барлығы</a></div>
         @foreach (var p in Model.PendingAssignments)
         {
-            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@p.Id"><span>@p.Title <small class="muted">· @p.CourseTitle</small></span><b>@(p.DueDate.HasValue ? $"мерзімі {p.DueDate:dd.MM.yyyy}" : "тапсырылмаған")</b></a>
+            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@p.Id"><span>@p.Title <small class="muted">· @p.CourseTitle</small></span><span class="status-badge warn">@(p.DueDate.HasValue ? $"мерзімі {p.DueDate:dd.MM.yyyy}" : "тапсырылмаған")</span></a>
         }
         @foreach (var s in Model.RecentSubmissions)
         {
             <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@s.AssignmentId"><span>@s.Assignment.Title</span><b>@s.Status.ToDisplay()@(s.Score.HasValue ? $" · {s.Score}/{s.Assignment.MaxScore}" : "")</b></a>
         }
-        @if (Model.PendingAssignments.Count == 0 && Model.RecentSubmissions.Count == 0) { <p class="muted">Тапсырмалар жоқ.</p> }
+        @if (Model.PendingAssignments.Count == 0 && Model.RecentSubmissions.Count == 0) { <p class="muted-small mb-0">Тапсырмалар жоқ.</p> }
     </section>
 </div>
 
 @if (g is not null)
 {
     <div class="two-column">
-        <section>
-            <div class="section-title"><h2>Соңғы XP</h2><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="History">Толық тарих →</a></div>
-            @if (g.RecentXp.Count == 0) { <p class="muted">Әзірге XP жоқ. Бірінші материалды аяқтаңыз.</p> }
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("bolt")" />Соңғы XP</h2><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="History">Толық тарих</a></div>
+            @if (g.RecentXp.Count == 0) { <p class="muted-small mb-0">Әзірге XP жоқ. Бірінші материалды аяқтаңыз.</p> }
             @foreach (var x in g.RecentXp)
             {
                 <div class="list-row"><span>@x.Reason <small class="muted">· @(x.SourceTitle ?? x.CourseTitle ?? "—")</small></span><b class="xp-plus">+@x.Points XP</b></div>
             }
         </section>
-        <section>
-            <h2>Соңғы 7 күн</h2>
-            <div class="panel">
-                <div class="week-strip" role="list" aria-label="Соңғы 7 күндегі белсенділік">
-                    @foreach (var d in g.Streak.Last7Days)
-                    {
-                        var label = dayNames[((int)d.Date.DayOfWeek + 6) % 7];
-                        <span role="listitem" title="@d.Date.ToString("dd.MM.yyyy"): @d.Actions әрекет"><i class="@(d.Actions > 0 ? "on" : null) @(d.Date == g.Streak.Today ? "today" : null)">@(d.Actions > 0 ? d.Actions.ToString() : "")</i>@label</span>
-                    }
-                </div>
-                <p class="muted-small">Күн шекарасы: @g.Streak.TimeZoneLabel. Кешегі қатар бүгін күн аяқталғанша сақталады.</p>
-                <div class="kv"><span>Осы аптадағы XP</span><b>+@g.WeeklyXp</b></div>
-                <div class="kv"><span>Рейтингтегі орын</span><b>@(g.AllTimeRank is { } rank ? $"#{rank.Rank}" : g.LeaderboardOptIn ? "әзірге XP жоқ" : "қатыспайсыз")</b></div>
-                @if (!g.LeaderboardOptIn) { <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтингке қосылу →</a> }
-            </div>
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("users")" />Рейтинг</h2><a class="text-link inline" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтингті ашу</a></div>
+            <div class="kv"><span>Осы аптадағы XP</span><b class="xp-plus">+@g.WeeklyXp</b></div>
+            <div class="kv"><span>Рейтингтегі орын</span><b>@(g.AllTimeRank is { } r2 ? $"#{r2.Rank}" : g.LeaderboardOptIn ? "әзірге XP жоқ" : "қатыспайсыз")</b></div>
+            @if (!g.LeaderboardOptIn) { <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтингке қосылу<partial name="_Icon" model="@("arrow-right")" /></a> }
         </section>
     </div>
     <div class="two-column">
         <section>
-            <h2>Жаңа жетістіктер</h2>
-            @if (g.RecentAchievements.Count == 0) { <p class="muted">Әзірге ашылған жетістік жоқ.</p> }
+            <div class="section-title"><h2><partial name="_Icon" model="@("trophy")" />Жаңа жетістіктер</h2></div>
+            @if (g.RecentAchievements.Count == 0) { <p class="muted-small">Әзірге ашылған жетістік жоқ.</p> }
             <div class="stack">@foreach (var a in g.RecentAchievements) { <partial name="~/Areas/Student/Views/Gamification/_AchievementCard.cshtml" model="a" /> }</div>
         </section>
         <section>
-            <h2>Келесі жетістік</h2>
+            <div class="section-title"><h2><partial name="_Icon" model="@("target")" />Келесі жетістік</h2></div>
             @if (g.NextAchievement is { } na) { <partial name="~/Areas/Student/Views/Gamification/_AchievementCard.cshtml" model="na" /> }
-            else { <p class="muted">Барлық жетістік ашылды!</p> }
+            else { <p class="muted-small">Барлық жетістік ашылды!</p> }
         </section>
     </div>
 }
 
-<h2>Соңғы оқу әрекеттері</h2>
-@if (Model.RecentEvents.Count == 0) { <p class="muted">Әрекеттер әлі жоқ.</p> }
+<div class="section-title"><h2><partial name="_Icon" model="@("activity")" />Соңғы оқу әрекеттері</h2></div>
+@if (Model.RecentEvents.Count == 0) { <p class="muted-small">Әрекеттер әлі жоқ.</p> }
 else
 {
-    <div class="table-wrap"><table><thead><tr><th>Әрекет</th><th>Уақыты (UTC)</th></tr></thead><tbody>
-        @foreach (var e in Model.RecentEvents) { <tr><td>@AnalyticsEventTypes.ToDisplay(e.EventType)</td><td>@e.OccurredAt.ToString("dd.MM.yyyy HH:mm")</td></tr> }
-    </tbody></table></div>
+    <div class="panel flush"><ul class="timeline">
+        @foreach (var e in Model.RecentEvents) { <li><span class="dot" aria-hidden="true"></span><span>@AnalyticsEventTypes.ToDisplay(e.EventType)</span><time class="muted-small tabular" datetime="@e.OccurredAt.ToString("o")">@e.OccurredAt.ToString("dd.MM.yyyy HH:mm") UTC</time></li> }
+    </ul></div>
 }

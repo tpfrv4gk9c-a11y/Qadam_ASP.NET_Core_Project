@@ -1,18 +1,18 @@
 @model AchievementStatus
 @{ var a = Model.Definition; var unit = AchievementMetric.UnitFor(a.Category); }
 <article class="achievement-card @(Model.Unlocked ? "unlocked" : "locked")">
-    <div class="icon-chip"><partial name="_Icon" model="a.IconKey" /></div>
+    <div class="achievement-icon"><partial name="_Icon" model="a.IconKey" />@if (!Model.Unlocked) { <span class="lock-dot"><partial name="_Icon" model="@("lock")" /></span> }</div>
     <div>
         <h3>@a.Name</h3>
         <p>@a.Description</p>
         @if (Model.Unlocked)
         {
-            <span class="status-badge">Ашылды · @Model.UnlockedAt?.ToString("dd.MM.yyyy")</span>
+            <span class="status-badge ok"><partial name="_Icon" model="@("tick")" />Ашылды · @Model.UnlockedAt?.ToString("dd.MM.yyyy")</span>
         }
         else
         {
-            <div class="progress" role="progressbar" aria-label="@a.Name прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.ProgressPercent"><i style="width:@Model.ProgressPercent%"></i></div>
-            <span class="lock-note"><partial name="_Icon" model="@("lock")" /> @Math.Min(Model.Current, Model.Threshold) / @Model.Threshold @unit</span>
+            <div class="progress sm" role="progressbar" aria-label="@a.Name прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.ProgressPercent"><i style="width:@Model.ProgressPercent%"></i></div>
+            <span class="lock-note">Шарт: @Model.Threshold @unit · қазір @Math.Min(Model.Current, Model.Threshold) / @Model.Threshold</span>
         }
     </div>
 </article>

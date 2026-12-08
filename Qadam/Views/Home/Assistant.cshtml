@@ -1,16 +1,39 @@
+@inject AiAvailability Availability
 @{ ViewData["Title"] = "AI көмекші"; }
-<section class="page-hero container"><div class="eyebrow">AI · QADAM</div><h1>Жеке AI көмекші <span>оқу деректеріңізге сүйенеді.</span></h1>
-<p>Тест қателерін түсіндіру, Qadam-дағы нақты сабақтарды ұсыну, бағдарламалау бойынша AI Tutor және 7 күндік оқу жоспары. AI тек сіздің келісіміңізбен іске қосылады, бағаңызды немесе XP-ті өзгертпейді және қателесуі мүмкін.</p>
-@if (User.IsInRole("Student"))
-{
-    <a class="btn" asp-area="Student" asp-controller="Ai" asp-action="Index">AI көмекшіні ашу</a> <a class="btn btn-ghost" asp-area="Student" asp-controller="Tutor" asp-action="Index">AI Tutor</a>
-}
-else if (User.Identity?.IsAuthenticated == true)
-{
-    <p class="muted">AI функциялары студент аккаунтына арналған.</p>
-}
-else
-{
-    <a class="btn" asp-controller="Account" asp-action="Register">Тіркелу</a> <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">Кіру</a>
-}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow"><partial name="_Icon" model="@("sparkle")" />AI көмекші</span>
+        <h1>Оқу деректеріңізге сүйенетін AI көмекші</h1>
+        <p>Тест қателерін түсіндіру, Qadam-дағы нақты сабақтарды ұсыну, бағдарламалау бойынша AI Tutor және 7 күндік оқу жоспары. AI тек сіздің келісіміңізбен іске қосылады, бағаңызды немесе XP-ті өзгертпейді және қателесуі мүмкін.</p>
+        <div class="actions">
+            @if (User.IsInRole("Student"))
+            {
+                <a class="btn" asp-area="Student" asp-controller="Ai" asp-action="Index">AI көмекшіні ашу</a>
+                <a class="btn btn-ghost" asp-area="Student" asp-controller="Tutor" asp-action="Index">AI Tutor</a>
+            }
+            else if (User.Identity?.IsAuthenticated == true) { <p class="muted">AI функциялары студент аккаунтына арналған.</p> }
+            else
+            {
+                <a class="btn" asp-controller="Account" asp-action="Register">Тіркелу</a>
+                <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">Кіру</a>
+            }
+        </div>
+    </div>
+</section>
+<section class="container section-tight">
+    @if (!Availability.IsAvailable) { <partial name="_AiUnavailable" model="@((string?)null)" /> }
+    <div class="feature-grid">
+        <div class="feature-card"><span class="icon-chip"><partial name="_Icon" model="@("target")" /></span><h3>Тест қателерін талдау</h3><p>Әр қате жауапқа түсіндірме, дұрыс түсінік және қайталауға арналған Qadam сабақтары.</p></div>
+        <div class="feature-card"><span class="icon-chip success"><partial name="_Icon" model="@("compass")" /></span><h3>Жеке ұсыныс</h3><p>Әлсіз тақырыптар мен прогреске қарай 3–5 материал. AI қолжетімсіз болса — «Жүйелік ұсыным — AI емес».</p></div>
+        <div class="feature-card"><span class="icon-chip info"><partial name="_Icon" model="@("chat")" /></span><h3>AI Tutor</h3><p>Python, C++, SQL, JavaScript және алгоритмдер бойынша қазақша түсіндірме.</p></div>
+        <div class="feature-card"><span class="icon-chip warning"><partial name="_Icon" model="@("plan")" /></span><h3>7 күндік жоспар</h3><p>Курс пен күндік уақытыңызға қарай нақты сабақтардан құрылады.</p></div>
+    </div>
+    <section class="panel">
+        <h2>Деректер және қауіпсіздік</h2>
+        <ul class="check-list">
+            <li><partial name="_Icon" model="@("shield")" />Email, аты-жөні, құпиясөз AI-ға жіберілмейді.</li>
+            <li><partial name="_Icon" model="@("shield")" />AI жауабы тексеріледі: тек Qadam-дағы нақты материалдарға сілтеме береді.</li>
+            <li><partial name="_Icon" model="@("shield")" />AI бағаны, XP-ті, деңгейді өзгертпейді; ресми дұрыс жауап — оқытушы бекіткені.</li>
+        </ul>
+    </section>
 </section>

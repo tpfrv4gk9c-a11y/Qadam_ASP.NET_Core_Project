@@ -1,40 +1,80 @@
 @model LearningCourseViewModel
-@{ var c = Model.Course; ViewData["Title"] = c.Title; var progress = Model.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
-<div class="dashboard-heading"><div><span class="eyebrow">КУРС</span><h1>@c.Title</h1><p>Жалпы прогресс: <b>@progress%</b></p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"><i style="width:@progress%"></i></div></div></div>
-<div class="stack">
-    @foreach (var topic in c.Topics)
+@{
+    var c = Model.Course;
+    ViewData["Title"] = c.Title;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var progress = Model.Progress.ToString("0.##", inv);
+    var totalLessons = c.Topics.Sum(t => t.Resources.Count);
+    var doneLessons = c.Topics.Sum(t => t.Resources.Count(r => Model.CompletedResourceIds.Contains(r.Id)));
+    var nextLesson = c.Topics.SelectMany(t => t.Resources).FirstOrDefault(r => !Model.CompletedResourceIds.Contains(r.Id));
+}
+<section class="course-header panel">
+    <partial name="_CourseBadge" model="@((c.Title, c.Slug))" />
+    <div class="course-header-body">
+        <span class="eyebrow">Курс</span>
+        <h1>@c.Title</h1>
+        <div class="progress-label"><span>@doneLessons / @totalLessons сабақ аяқталды</span><b>@progress%</b></div>
+        <div class="progress" role="progressbar" aria-label="Курс прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"><i style="width:@progress%"></i></div>
+    </div>
+    @if (nextLesson is not null)
     {
-        <article class="panel">
-            <h2>@topic.Order. @topic.Title</h2>
-            @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted">@topic.Description</p> }
-            @foreach (var r in topic.Resources)
-            {
-                <a class="lesson-row" asp-action="Resource" asp-route-id="@r.Id"><span>@(Model.CompletedResourceIds.Contains(r.Id) ? "✓" : "○") @r.Title</span><span class="status-badge">@r.Type.ToDisplay()</span></a>
-            }
-            @if (topic.Resources.Count == 0) { <p class="muted">Материал жоқ.</p> }
-        </article>
+        <a class="btn" asp-action="Resource" asp-route-id="@nextLesson.Id"><partial name="_Icon" model="@("play")" />@(doneLessons == 0 ? "Оқуды бастау" : "Оқуды жалғастыру")</a>
     }
-</div>
-<div class="two-column">
-    <section>
-        <h2>Тесттер</h2>
-        @if (Model.Tests.Count == 0) { <p class="muted">Жарияланған тест жоқ.</p> }
-        @foreach (var t in Model.Tests)
+    else if (totalLessons > 0)
+    {
+        <span class="status-badge ok"><partial name="_Icon" model="@("tick")" />Барлық сабақ аяқталды</span>
+    }
+</section>
+
+<div class="split">
+    <div class="stack">
+        <h2 class="sr-only">Курс мазмұны</h2>
+        @foreach (var topic in c.Topics)
         {
-            Model.BestAttempts.TryGetValue(t.Id, out var best);
-            <div class="list-row">
-                <span>@t.Title · @t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%@if (best is not null) { <b> · үздік: @best.Percentage.ToString("0.##")%</b> }</span>
-                <form asp-area="Student" asp-controller="Tests" asp-action="Start" method="post"><input type="hidden" name="id" value="@t.Id" /><button class="btn btn-small" type="submit">@(best is null ? "Бастау" : "Қайта тапсыру")</button></form>
-            </div>
+            var topicDone = topic.Resources.Count(r => Model.CompletedResourceIds.Contains(r.Id));
+            <article class="panel topic-card">
+                <div class="topic-head">
+                    <span class="q-num">@topic.Order</span>
+                    <div><h3>@topic.Title</h3>@if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted-small mb-0">@topic.Description</p> }</div>
+                    <span class="status-badge @(topic.Resources.Count > 0 && topicDone == topic.Resources.Count ? "ok" : "alt")">@topicDone / @topic.Resources.Count</span>
+                </div>
+                <div class="lesson-list">
+                @foreach (var r in topic.Resources)
+                {
+                    var done = Model.CompletedResourceIds.Contains(r.Id);
+                    <a class="lesson-row @(done ? "done" : null)" asp-action="Resource" asp-route-id="@r.Id">
+                        <span class="lesson-check" aria-hidden="true">@if (done) { <partial name="_Icon" model="@("tick")" /> }</span>
+                        <span class="lesson-title">@r.Title<span class="visually-hidden">@(done ? " (аяқталды)" : "")</span></span>
+                        <span class="tag">@r.Type.ToDisplay()</span>
+                    </a>
+                }
+                @if (topic.Resources.Count == 0) { <p class="muted-small">Материал жоқ.</p> }
+                </div>
+            </article>
         }
-    </section>
-    <section>
-        <h2>Тапсырмалар</h2>
-        @if (Model.Assignments.Count == 0) { <p class="muted">Жарияланған тапсырма жоқ.</p> }
-        @foreach (var a in Model.Assignments)
-        {
-            Model.LatestSubmissions.TryGetValue(a.Id, out var latest);
-            <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@a.Id"><span>@a.Title</span><b>@(latest is null ? "тапсырылмаған" : latest.Status.ToDisplay())@(latest?.Score is int sc ? $" · {sc}/{a.MaxScore}" : "")</b></a>
-        }
-    </section>
+    </div>
+    <aside class="stack">
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("clipboard")" />Тесттер</h2></div>
+            @if (Model.Tests.Count == 0) { <p class="muted-small mb-0">Жарияланған тест жоқ.</p> }
+            @foreach (var t in Model.Tests)
+            {
+                Model.BestAttempts.TryGetValue(t.Id, out var best);
+                <div class="test-row">
+                    <div><b>@t.Title</b><span class="muted-small">@t.Questions.Count сұрақ · @t.TimeLimitMinutes мин · өту балы @t.PassingPercentage%</span>
+                        @if (best is not null) { <span class="status-badge @(best.Passed ? "ok" : "warn")">үздік: @best.Percentage.ToString("0.##")%</span> }</div>
+                    <form asp-area="Student" asp-controller="Tests" asp-action="Start" method="post"><input type="hidden" name="id" value="@t.Id" /><button class="btn btn-small @(best is null ? null : "btn-ghost")" type="submit">@(best is null ? "Бастау" : "Қайта тапсыру")</button></form>
+                </div>
+            }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2><partial name="_Icon" model="@("terminal")" />Тапсырмалар</h2></div>
+            @if (Model.Assignments.Count == 0) { <p class="muted-small mb-0">Жарияланған тапсырма жоқ.</p> }
+            @foreach (var a in Model.Assignments)
+            {
+                Model.LatestSubmissions.TryGetValue(a.Id, out var latest);
+                <a class="list-row" asp-area="Student" asp-controller="Assignments" asp-action="Details" asp-route-id="@a.Id"><span>@a.Title@if (a.DueDate is { } due) { <small class="muted"> · мерзімі @due.ToString("dd.MM.yyyy")</small> }</span><b>@(latest is null ? "тапсырылмаған" : latest.Status.ToDisplay())@(latest?.Score is int sc ? $" · {sc}/{a.MaxScore}" : "")</b></a>
+            }
+        </section>
+    </aside>
 </div>

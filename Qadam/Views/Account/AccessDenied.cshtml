@@ -1,2 +1,5 @@
-@{ ViewData["Title"] = "Қолжетімсіз"; }
-<section class="page-hero container"><h1>Қолжетімділік <span>берілмеді.</span></h1><p>Бұл әрекетке рөліңіз немесе resource ownership жеткіліксіз.</p><a class="btn" asp-controller="Home" asp-action="Index">Басты бетке</a></section>
+@{
+    var model = new Qadam.ViewModels.StatePageModel(null, "Қолжетімділік берілмеді", "Бұл бетке немесе әрекетке рөліңіз жеткіліксіз. Басқа аккаунтпен кіруге немесе басқару тақтасына оралуға болады.", "lock", "danger");
+    ViewData["Title"] = model.Title;
+}
+<partial name="_StatePage" model="model" />

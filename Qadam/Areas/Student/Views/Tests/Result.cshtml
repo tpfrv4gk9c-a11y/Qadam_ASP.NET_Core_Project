@@ -1,39 +1,70 @@
 @model TestAttempt
-@{ ViewData["Title"] = "Тест нәтижесі"; }
-<div class="result-hero @(Model.Passed ? "passed" : "failed")">
-    <span class="tag">НӘТИЖЕ · @Model.TestTitleSnapshot</span>
-    <h1>@Model.Percentage.ToString("0.##")%</h1>
-    <p>@(Model.Passed ? "Тест сәтті тапсырылды." : $"Өту балы — {Model.PassingPercentageSnapshot}%. Материалды қайталап, қайта көріңіз.")</p>
-    <b>@Model.EarnedPoints / @Model.MaximumPoints ұпай</b>
-    <p class="muted">Тапсырылған уақыты: @Model.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") UTC</p>
-    <a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.Test.CourseId">Курс бетіне</a>
-    <a class="btn btn-ghost" asp-action="History">Тест тарихы</a>
-</div>
-@{ var wrong = Model.Answers.Count(x => !x.IsCorrect); }
+@{
+    ViewData["Title"] = "Тест нәтижесі";
+    var wrong = Model.Answers.Count(x => !x.IsCorrect);
+    var correct = Model.Answers.Count - wrong;
+    var earnedXp = ViewData["EarnedXp"] as int?;
+    var aiAvailable = ViewData["AiAvailable"] as bool? ?? false;
+    var pct = Model.Percentage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<section class="result-hero @(Model.Passed ? "passed" : "failed")">
+    <div class="ring lg @(Model.Passed ? "ok" : "bad")" style="--p:@pct" data-label="@Model.Percentage.ToString("0.##")%" role="img" aria-label="Нәтиже @Model.Percentage.ToString("0.##") пайыз"></div>
+    <div class="result-body">
+        <span class="eyebrow">Нәтиже · @Model.TestTitleSnapshot</span>
+        <h1>@Model.Percentage.ToString("0.##")%</h1>
+        <p><span class="status-badge @(Model.Passed ? "ok" : "danger")">@(Model.Passed ? "Өтті" : "Өтпеді")</span>
+            @(Model.Passed ? "Тест сәтті тапсырылды." : $"Өту шегі — {Model.PassingPercentageSnapshot}%. Материалды қайталап, қайта көріңіз.")</p>
+        <div class="result-stats">
+            <div><span>Ұпай</span><b>@Model.EarnedPoints / @Model.MaximumPoints ұпай</b></div>
+            <div><span>Дұрыс</span><b class="text-success">@correct</b></div>
+            <div><span>Қате</span><b class="text-danger">@wrong</b></div>
+            <div><span>XP</span><b>@if (earnedXp is { } xp) { <span class="xp-plus">+@xp XP</span> } else { <span class="muted">—</span> }</b></div>
+        </div>
+        <p class="muted-small">
+            Тапсырылған уақыты: @Model.SubmittedAt?.ToString("dd.MM.yyyy HH:mm") UTC ·
+            @(earnedXp is not null ? "XP тесттен алғаш өткені үшін берілді." : Model.Passed ? "Бұл тест үшін XP бұрын берілген." : "XP тесттен өткенде беріледі.")
+        </p>
+        <div class="actions">
+            <a class="btn btn-ghost" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.Test.CourseId"><partial name="_Icon" model="@("arrow-left")" />Курс бетіне</a>
+            <a class="btn btn-ghost" asp-action="History"><partial name="_Icon" model="@("history")" />Тест тарихы</a>
+        </div>
+    </div>
+</section>
+
 <section class="panel ai-cta">
     @if (wrong == 0)
     {
-        <p><partial name="_Icon" model="@("medal")" /><b>Қате жауаптар жоқ.</b> AI талдауы қажет емес.</p>
+        <div class="ai-cta-text"><span class="icon-chip success"><partial name="_Icon" model="@("medal")" /></span><div><b>Қате жауаптар жоқ.</b><p class="muted-small mb-0">AI талдауы қажет емес.</p></div></div>
+    }
+    else if (!aiAvailable)
+    {
+        <partial name="_AiUnavailable" model="@("compact")" />
     }
     else
     {
-        <p><partial name="_Icon" model="@("sparkle")" /><b>@wrong қате жауап.</b> AI әр қатені түсіндіріп, қайталауға Qadam материалдарын ұсынады. Бағаңыз өзгермейді.</p>
-        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="Analyze" asp-route-id="@Model.PublicId" data-ai-form>
-            <button class="btn" type="submit" data-loading-text="AI талдап жатыр…">Қателерді AI арқылы талдау</button>
+        <div class="ai-cta-text"><span class="icon-chip"><partial name="_Icon" model="@("sparkle")" /></span><div><b>@wrong қате жауап.</b><p class="muted-small mb-0">AI әр қатені түсіндіріп, қайталауға Qadam материалдарын ұсынады. Бағаңыз өзгермейді.</p></div></div>
+        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="Analyze" asp-route-id="@Model.PublicId" class="actions" data-ai-form>
+            <button class="btn" type="submit" data-loading-text="AI талдап жатыр…"><partial name="_Icon" model="@("sparkle")" />Қателерді AI арқылы талдау</button>
             <a class="btn btn-ghost" asp-area="Student" asp-controller="Ai" asp-action="Analysis" asp-route-id="@Model.PublicId">Талдау беті</a>
         </form>
     }
 </section>
-<h2>Жауаптарды талдау</h2>
+
+<div class="section-title"><h2>Жауаптар мен түсіндірмелер</h2><span class="muted-small">@correct дұрыс · @wrong қате</span></div>
 <div class="stack">
+    @{ var n = 0; }
     @foreach (var a in Model.Answers)
     {
-        <article class="panel">
-            <span class="status-badge">@(a.IsCorrect ? "✓ Дұрыс" : "✗ Қате")</span>
-            <h3>@a.QuestionSnapshot</h3>
+        n++;
+        <article class="panel answer-review @(a.IsCorrect ? "correct" : "wrong")">
+            <div class="mistake-head">
+                <span class="q-num">@n</span>
+                <h3>@a.QuestionSnapshot</h3>
+                <span class="status-badge @(a.IsCorrect ? "ok" : "danger")"><partial name="_Icon" model="@(a.IsCorrect ? "tick" : "close")" />@(a.IsCorrect ? "Дұрыс" : "Қате")</span>
+            </div>
             <p>Сіздің жауабыңыз: <b>@(a.SelectedAnswerSnapshot ?? "Жауап берілмеді")</b></p>
             @if (!a.IsCorrect) { <p>Дұрыс жауап: <b>@a.CorrectAnswerSnapshot</b></p> }
-            @if (!string.IsNullOrWhiteSpace(a.ExplanationSnapshot)) { <p class="muted">@a.ExplanationSnapshot</p> }
+            @if (!string.IsNullOrWhiteSpace(a.ExplanationSnapshot)) { <p class="teacher-note"><b>Түсіндірме:</b> @a.ExplanationSnapshot</p> }
         </article>
     }
 </div>

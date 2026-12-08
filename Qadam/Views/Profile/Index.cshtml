@@ -1,33 +1,43 @@
 @model ProfileViewModel
-@{ ViewData["Title"] = "Профиль"; }
-<section class="page-hero container"><h1>Менің <span>профилім.</span></h1></section>
-<section class="container form-panel">
-    <form asp-action="Index" method="post">
-        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-        <div class="profile-avatar" aria-hidden="true">@(Model.FullName.Length > 0 ? Model.FullName[0] : 'Q')</div>
-        <p>@Model.Email · рөлі: <b>@Model.Role</b> · тіркелген: @Model.CreatedAt.ToString("dd.MM.yyyy")</p>
-        <label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" /><span asp-validation-for="FullName" class="field-validation-error"></span>
-        <label asp-for="Biography"></label><textarea asp-for="Biography" rows="5" maxlength="500"></textarea><span asp-validation-for="Biography" class="field-validation-error"></span>
-        <button class="btn" type="submit">Сақтау</button> <a class="btn btn-ghost" asp-action="ChangePassword">Құпиясөзді өзгерту</a>
-    </form>
-</section>
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Профиль"; }
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("user")" />Аккаунт</span><h1>Менің профилім</h1><p>Жеке деректер мен рейтинг баптаулары.</p></div></div>
+<div class="split">
+    <section class="form-panel full">
+        <div class="profile-head">
+            <div class="profile-avatar" aria-hidden="true">@(Model.FullName.Length > 0 ? Model.FullName[0] : 'Q')</div>
+            <div><b>@Model.FullName</b><span class="muted-small">@Model.Email</span><span class="status-badge">@Model.Role</span></div>
+        </div>
+        <form asp-action="Index" method="post" data-single-submit>
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+            <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" autocomplete="name" /><span asp-validation-for="FullName" class="field-validation-error"></span></div>
+            <div class="field"><label asp-for="Biography"></label><textarea asp-for="Biography" rows="4" maxlength="500"></textarea><span class="field-hint">500 таңбаға дейін.</span><span asp-validation-for="Biography" class="field-validation-error"></span></div>
+            <div class="actions"><button class="btn" type="submit">Сақтау</button><a class="btn btn-ghost" asp-action="ChangePassword"><partial name="_Icon" model="@("key")" />Құпиясөзді өзгерту</a></div>
+        </form>
+    </section>
+    <aside class="stack">
+        <section class="panel">
+            <div class="kv"><span>Email</span><b>@Model.Email</b></div>
+            <div class="kv"><span>Рөлі</span><b>@Model.Role</b></div>
+            <div class="kv"><span>Тіркелген</span><b>@Model.CreatedAt.ToString("dd.MM.yyyy")</b></div>
+        </section>
+    </aside>
+</div>
 @if (Model.Gamification is { } g)
 {
-    <section class="container form-panel">
-        <h2>Оқу жетістіктерім</h2>
-        <div class="metric-grid">
-            <div class="metric"><b>@g.Level.TotalXp</b><span>XP</span></div>
-            <div class="metric"><b>@g.Level.Level</b><span>Деңгей · келесіге @g.Level.XpToNextLevel XP</span></div>
-            <div class="metric"><b>@g.AchievementsUnlocked / @g.AchievementsTotal</b><span>Жетістік</span></div>
-            <div class="metric"><b>@g.Streak.Current</b><span>Қатарынан күн (ең ұзақ: @g.Streak.Longest)</span></div>
-        </div>
-        <p><a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Achievements">Жетістіктер</a> · <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="History">XP тарихы</a> · <a class="text-link" asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard">Рейтинг</a></p>
-        <h3>Рейтингке қатысу</h3>
+    <div class="section-title"><h2><partial name="_Icon" model="@("trophy")" />Оқу жетістіктерім</h2></div>
+    <div class="metric-grid">
+        <div class="metric"><span>XP</span><b>@g.Level.TotalXp</b></div>
+        <div class="metric"><span>Деңгей</span><b>@g.Level.Level</b><small>Келесіге @g.Level.XpToNextLevel XP</small></div>
+        <div class="metric"><span>Жетістік</span><b>@g.AchievementsUnlocked / @g.AchievementsTotal</b></div>
+        <div class="metric"><span>Қатарынан күн</span><b>@g.Streak.Current</b><small>Ең ұзақ: @g.Streak.Longest</small></div>
+    </div>
+    <section class="form-panel full">
+        <h2>Рейтингке қатысу</h2>
         <form asp-area="Student" asp-controller="Gamification" asp-action="LeaderboardPreference" method="post">
             <input type="hidden" name="returnTo" value="profile" />
             <label class="check"><input type="checkbox" name="optIn" value="true" checked="@g.LeaderboardOptIn" /> Мені рейтингте көрсету (әдепкі бойынша өшірулі)</label>
-            <label for="alias">Рейтингтегі атым (міндетті емес, 60 таңбаға дейін)</label>
-            <input id="alias" name="alias" maxlength="60" value="@Model.LeaderboardAlias" placeholder="Бос болса: «Аты Т.» түрінде" />
+            <div class="field"><label for="alias">Рейтингтегі атым (міндетті емес, 60 таңбаға дейін)</label>
+                <input id="alias" name="alias" maxlength="60" value="@Model.LeaderboardAlias" placeholder="Бос болса: «Аты Т.» түрінде" /></div>
             <p class="muted-small">Email ешқашан көрсетілмейді. Басқалар тек атыңызды, деңгейіңізді және XP-іңізді көреді.</p>
             <button class="btn" type="submit">Баптауды сақтау</button>
         </form>

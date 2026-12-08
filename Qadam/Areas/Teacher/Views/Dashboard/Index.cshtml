@@ -1,80 +1,112 @@
 @model TeacherDashboardViewModel
-@{ ViewData["Title"] = "Оқытушы тақтасы"; }
-<div class="dashboard-heading"><div><span class="eyebrow">TEACHER</span><h1>Оқытушы тақтасы</h1></div><a class="btn" asp-controller="Courses" asp-action="Create">Жаңа курс</a></div>
+@{
+    ViewData["Title"] = "Оқытушы тақтасы";
+    var fullName = User.FindFirst(Qadam.Data.Identity.QadamClaimsPrincipalFactory.FullNameClaim)?.Value;
+}
+<div class="dashboard-heading">
+    <div><span class="eyebrow">Оқытушы</span><h1>@(string.IsNullOrWhiteSpace(fullName) ? "Оқытушы тақтасы" : $"Сәлем, {fullName.Split(' ')[0]}!")</h1><p>Курстарыңыздың жағдайы, студенттер белсенділігі және бағалауды күтетін жұмыстар.</p></div>
+    <div class="actions">
+        <a class="btn btn-ghost" asp-controller="Reports" asp-action="Index"><partial name="_Icon" model="@("bar-chart")" />Есептер</a>
+        <a class="btn" asp-controller="Courses" asp-action="Create"><partial name="_Icon" model="@("plus")" />Жаңа курс</a>
+    </div>
+</div>
 <div class="metric-grid">
-    <div class="metric"><b>@Model.Courses.Count</b><span>Барлық курс</span></div>
-    <div class="metric"><b>@Model.Published</b><span>Жарияланған</span></div>
-    <div class="metric"><b>@Model.Drafts</b><span>Draft</span></div>
-    <div class="metric"><b>@Model.Students</b><span>Бірегей студент</span></div>
-    <div class="metric"><b>@Model.PendingCount</b><span>Бағалауды күтеді</span></div>
-    <div class="metric"><b>@(Model.AverageTestPercent?.ToString("0.#") ?? "—")@(Model.AverageTestPercent.HasValue ? "%" : "")</b><span>Тесттердің орташа нәтижесі</span></div>
+    <div class="metric"><div class="metric-head"><span>Курстар</span><partial name="_Icon" model="@("book")" /></div><b>@Model.Courses.Count</b><small>@Model.Published жарияланған · @Model.Drafts жоба</small></div>
+    <div class="metric"><div class="metric-head"><span>Студенттер</span><partial name="_Icon" model="@("users")" /></div><b>@Model.Students</b><small>бірегей тіркелген студент</small></div>
+    <div class="metric @(Model.PendingCount > 0 ? "accent" : null)"><div class="metric-head"><span>Бағалауды күтеді</span><partial name="_Icon" model="@("clipboard")" /></div><b>@Model.PendingCount</b><small>тапсырма жауабы</small></div>
+    <div class="metric"><div class="metric-head"><span>Тесттің орташа нәтижесі</span><partial name="_Icon" model="@("target")" /></div><b>@(Model.AverageTestPercent?.ToString("0.#") ?? "—")@(Model.AverageTestPercent.HasValue ? "%" : "")</b><small>барлық уақыт</small></div>
 </div>
 @if (Model.Analytics is { } analytics)
 {
-    <div class="section-title"><h2>Соңғы 30 күн</h2><a class="btn btn-small btn-ghost" asp-controller="Reports" asp-action="Index"><partial name="_Icon" model="@("chart")" /> Барлық есептер</a></div>
+    <div class="section-title"><h2><partial name="_Icon" model="@("activity")" />Соңғы 30 күн</h2><a class="text-link inline" asp-controller="Reports" asp-action="Index">Жиынтық есеп<partial name="_Icon" model="@("arrow-right")" /></a></div>
     <div class="metric-grid">
-        <div class="metric"><b>@analytics.Total.ActiveStudents / @analytics.Total.Enrolled</b><span>Белсенді студент</span></div>
-        <div class="metric"><b>@ReportMetrics.Format(analytics.Total.AverageProgress)</b><span>Орташа прогресс</span><small>Аяқтау: @ReportMetrics.Format(analytics.Total.CompletionRate)</small></div>
-        <div class="metric"><b>@ReportMetrics.Format(analytics.Total.PassRate)</b><span>Тесттен өту (30 күн)</span><small>@analytics.Total.Attempts әрекет</small></div>
-        <div class="metric"><b>@analytics.Total.CourseXp</b><span>Курстарда жиналған XP</span></div>
+        <div class="metric"><span>Белсенді студент</span><b>@analytics.Total.ActiveStudents / @analytics.Total.Enrolled</b></div>
+        <div class="metric"><span>Орташа прогресс</span><b>@ReportMetrics.Format(analytics.Total.AverageProgress)</b><small>Аяқтау: @ReportMetrics.Format(analytics.Total.CompletionRate)</small></div>
+        <div class="metric"><span>Тесттен өту</span><b>@ReportMetrics.Format(analytics.Total.PassRate)</b><small>@analytics.Total.Attempts әрекет</small></div>
+        <div class="metric"><span>Курстардағы XP</span><b>@analytics.Total.CourseXp</b></div>
     </div>
-    <partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="analytics.Trend" />
+    <section class="panel"><partial name="~/Areas/Teacher/Views/Reports/_Chart.cshtml" model="analytics.Trend" /></section>
 }
 @if (Model.Difficulties is { Attempts: > 0 } d)
 {
-    <div class="section-title"><h2>Оқу қиындықтары (соңғы @d.Days күн)</h2><span class="muted-small">Тест жауаптарының агрегаты · AI емес · @d.Attempts әрекет</span></div>
+    <div class="section-title"><h2><partial name="_Icon" model="@("alert")" />Оқу қиындықтары (соңғы @d.Days күн)</h2><span class="muted-small">Тест жауаптарының агрегаты · AI емес · @d.Attempts әрекет</span></div>
     <div class="two-column">
         <section class="panel">
             <h3>Ең көп қате жіберілген тақырыптар</h3>
             @if (d.Topics.Count == 0) { <p class="muted-small">Қате жауап жоқ.</p> }
-            else { <ul>@foreach (var t in d.Topics) { <li>@t.Topic <span class="muted-small">· @t.Course · қате @t.WrongAnswers/@t.TotalAnswers (@ReportMetrics.Format(t.ErrorRate))</span></li> }</ul> }
+            else
+            {
+                <ul class="bar-list">@foreach (var t in d.Topics)
+                {
+                    <li><div class="bar-label"><span>@t.Topic <small class="muted">· @t.Course</small></span><b>@ReportMetrics.Format(t.ErrorRate)</b></div>
+                        <div class="progress sm danger-bar"><i style="width:@((t.TotalAnswers == 0 ? 0 : t.WrongAnswers * 100 / t.TotalAnswers))%"></i></div>
+                        <small class="muted">қате @t.WrongAnswers / @t.TotalAnswers</small></li>
+                }</ul>
+            }
             <h3>Қате саны бойынша әрекеттер</h3>
-            <ul>@foreach (var b in d.Distribution) { <li>@b.Label: <b>@b.Attempts</b></li> }</ul>
+            <div class="dist">@foreach (var b in d.Distribution) { <div><span>@b.Label</span><b>@b.Attempts</b></div> }</div>
         </section>
         <section class="panel">
             <h3>Ең қиын сұрақтар</h3>
             @if (d.Questions.Count == 0) { <p class="muted-small">Қате жауап жоқ.</p> }
-            else { <ol>@foreach (var q in d.Questions) { <li>@q.Question <span class="muted-small">· @q.Test · қате @q.WrongAnswers/@q.TotalAnswers (@ReportMetrics.Format(q.ErrorRate))</span></li> }</ol> }
-            <p class="muted-small">Қате жиі болса, сұрақ мәтінін немесе дұрыс жауап кілтін тексеріңіз.</p>
+            else { <ol class="hard-questions">@foreach (var q in d.Questions) { <li><b>@q.Question</b><span class="muted-small">@q.Test · қате @q.WrongAnswers/@q.TotalAnswers (@ReportMetrics.Format(q.ErrorRate))</span></li> }</ol> }
+            <p class="muted-small mb-0">Қате жиі болса, сұрақ мәтінін немесе дұрыс жауап кілтін тексеріңіз.</p>
         </section>
     </div>
 }
-<h2>Бағалауды күтіп тұрған тапсырмалар</h2>
-@if (Model.Pending.Count == 0) { <p class="muted">Бағаланбаған жауап жоқ.</p> }
+<div class="section-title"><h2><partial name="_Icon" model="@("clipboard")" />Бағалауды күтіп тұрған тапсырмалар</h2></div>
+@if (Model.Pending.Count == 0) { <div class="empty-state compact"><p>Бағаланбаған жауап жоқ.</p></div> }
 else
 {
-    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Курс</th><th>Нұсқа</th><th>Жіберілді (UTC)</th><th></th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Курс</th><th>Нұсқа</th><th>Жіберілді (UTC)</th><th><span class="visually-hidden">Әрекет</span></th></tr></thead><tbody>
         @foreach (var p in Model.Pending)
         {
-            <tr><td>@p.StudentName</td><td>@p.AssignmentTitle</td><td>@p.CourseTitle</td><td>#@p.Revision</td><td>@p.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td><a asp-controller="Assignments" asp-action="Submissions" asp-route-id="@p.AssignmentId">Бағалау →</a></td></tr>
+            <tr><td><span class="avatar-initials" aria-hidden="true">@(p.StudentName.Length > 0 ? p.StudentName[0] : '?')</span>@p.StudentName</td><td>@p.AssignmentTitle</td><td class="muted">@p.CourseTitle</td><td>#@p.Revision</td><td class="tabular">@p.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td><a class="btn btn-small" asp-controller="Assignments" asp-action="Submissions" asp-route-id="@p.AssignmentId">Бағалау</a></td></tr>
         }
     </tbody></table></div>
 }
-<h2>Соңғы тест нәтижелері</h2>
-@if (Model.RecentAttempts.Count == 0) { <p class="muted">Студенттер әлі тест тапсырмаған.</p> }
-else
-{
-    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тест</th><th>Нәтиже</th><th>Күй</th><th>Уақыт (UTC)</th></tr></thead><tbody>
-        @foreach (var a in Model.RecentAttempts)
+<div class="two-column">
+    <section>
+        <div class="section-title"><h2>Соңғы тест нәтижелері</h2></div>
+        @if (Model.RecentAttempts.Count == 0) { <p class="muted-small">Студенттер әлі тест тапсырмаған.</p> }
+        else
         {
-            <tr><td>@a.Student.FullName</td><td>@a.TestTitleSnapshot</td><td>@a.EarnedPoints/@a.MaximumPoints · @a.Percentage.ToString("0.##")%</td><td><span class="status-badge">@(a.Passed ? "Өтті" : "Өтпеді")</span></td><td>@a.SubmittedAt?.ToString("dd.MM.yyyy HH:mm")</td></tr>
+            <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тест</th><th>Нәтиже</th><th>Күй</th></tr></thead><tbody>
+                @foreach (var a in Model.RecentAttempts)
+                {
+                    <tr><td>@a.Student.FullName</td><td>@a.TestTitleSnapshot</td><td class="tabular">@a.EarnedPoints/@a.MaximumPoints · @a.Percentage.ToString("0.##")%</td><td><span class="status-badge @(a.Passed ? "ok" : "danger")">@(a.Passed ? "Өтті" : "Өтпеді")</span></td></tr>
+                }
+            </tbody></table></div>
         }
-    </tbody></table></div>
-}
-<h2>Соңғы бағаланған жұмыстар</h2>
-@if (Model.RecentGraded.Count == 0) { <p class="muted">Бағаланған жұмыс жоқ.</p> }
-else
+    </section>
+    <section>
+        <div class="section-title"><h2>Соңғы бағаланған жұмыстар</h2></div>
+        @if (Model.RecentGraded.Count == 0) { <p class="muted-small">Бағаланған жұмыс жоқ.</p> }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Баға</th><th>Күй</th></tr></thead><tbody>
+                @foreach (var s in Model.RecentGraded) { <tr><td>@s.Student.FullName</td><td>@s.Assignment.Title</td><td class="tabular">@s.Score/@s.Assignment.MaxScore</td><td><partial name="_SubmissionBadge" model="s.Status" /></td></tr> }
+            </tbody></table></div>
+        }
+    </section>
+</div>
+<div class="section-title"><h2><partial name="_Icon" model="@("book")" />Курстарым</h2><a class="text-link inline" asp-controller="Courses" asp-action="Index">Барлығы<partial name="_Icon" model="@("arrow-right")" /></a></div>
+@if (Model.Courses.Count == 0)
 {
-    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Тапсырма</th><th>Баға</th><th>Күй</th></tr></thead><tbody>
-        @foreach (var s in Model.RecentGraded) { <tr><td>@s.Student.FullName</td><td>@s.Assignment.Title</td><td>@s.Score/@s.Assignment.MaxScore</td><td>@s.Status.ToDisplay()</td></tr> }
-    </tbody></table></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("book")" /></span><h3>Әзірге курс жоқ</h3><p>Бірінші курсыңызды құрып, тақырыптар мен сабақтар қосыңыз.</p><a class="btn" asp-controller="Courses" asp-action="Create">Курс құру</a></div>
 }
-<h2>Курстарым</h2>
 <div class="card-grid">
     @foreach (var c in Model.Courses)
     {
-        <article class="panel"><span class="status-badge">@c.Status.ToDisplay()</span><h3>@c.Title</h3><p>@c.Students студент · @c.Lessons сабақ · @c.Tests тест · @c.Assignments тапсырма</p>
-            <a class="text-link" asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Контент →</a> <a class="text-link" asp-controller="Courses" asp-action="Students" asp-route-id="@c.Id">Студенттер →</a></article>
+        <article class="panel teacher-course">
+            <div class="row"><partial name="_CourseBadge" model="@((c.Title, c.Slug))" /><partial name="_PublicationBadge" model="c.Status" /></div>
+            <h3>@c.Title</h3>
+            <p class="muted-small">@c.Students студент · @c.Lessons сабақ · @c.Tests тест · @c.Assignments тапсырма</p>
+            <div class="actions">
+                <a class="btn btn-small btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Мазмұн</a>
+                <a class="btn btn-small btn-plain" asp-controller="Courses" asp-action="Students" asp-route-id="@c.Id">Студенттер</a>
+            </div>
+        </article>
     }
 </div>
 @section Scripts { <partial name="~/Areas/Teacher/Views/Reports/_Scripts.cshtml" /> }

@@ -1,0 +1,3 @@
+@model string
+@* Рөл атауын қазақшаға аудару (бірнеше рөл үтірмен). *@
+@string.Join(", ", Model.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(r => r switch { "Admin" => "Әкімші", "Teacher" => "Оқытушы", "Student" => "Студент", _ => r }))

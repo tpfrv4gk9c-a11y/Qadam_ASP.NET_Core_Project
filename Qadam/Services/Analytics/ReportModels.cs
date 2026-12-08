@@ -4,7 +4,7 @@ namespace Qadam.Services.Analytics;
 
 /// <summary>
 /// Барлық есептің ортақ сүзгісі (query string-те сақталады). Күндер конфигурацияланған уақыт белдеуіндегі күнтізбелік күн;
-/// қай уақыт белгісі сүзілетіні әр есепте көрсетілген (docs/analytics.md).
+/// қай уақыт белгісі сүзілетіні әр есепте көрсетілген.
 /// </summary>
 public sealed class ReportFilter
 {

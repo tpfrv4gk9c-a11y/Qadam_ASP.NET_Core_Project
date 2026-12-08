@@ -1,26 +1,38 @@
 @model IReadOnlyList<TeacherCourseRow>
 @{ ViewData["Title"] = "Курстарым"; }
-<div class="dashboard-heading"><h1>Курстарым</h1><a class="btn" asp-action="Create">Курс құру</a></div>
-@if (Model.Count == 0) { <div class="empty-state"><p>Әзірге курс жоқ.</p><a class="btn" asp-action="Create">Алғашқы курсты құру</a></div> }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("book")" />Оқыту</span><h1>Курстарым</h1><p>Курстарды өңдеу, мазмұн, тесттер, тапсырмалар және жариялау.</p></div>
+    <a class="btn" asp-action="Create"><partial name="_Icon" model="@("plus")" />Курс құру</a>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("book")" /></span><h2>Әзірге курс жоқ</h2><p>Курс жоба күйінде құрылады. Тақырып пен материал қосқаннан кейін жариялай аласыз.</p><a class="btn" asp-action="Create">Алғашқы курсты құру</a></div>
+}
 else
 {
-    <div class="table-wrap"><table><thead><tr><th>Атауы</th><th>Санат</th><th>Күй</th><th>Студент</th><th>Сабақ / Тест / Тапсырма</th><th>Әрекет</th></tr></thead><tbody>
-        @foreach (var c in Model)
-        {
-            <tr>
-                <td>@c.Title</td><td>@c.Category</td><td><span class="status-badge">@c.Status.ToDisplay()</span></td><td>@c.Students</td><td>@c.Lessons / @c.Tests / @c.Assignments</td>
-                <td class="actions">
-                    <a asp-action="Edit" asp-route-id="@c.Id">Өзгерту</a>
-                    <a asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id">Контент</a>
-                    <a asp-controller="Tests" asp-action="Index" asp-route-courseId="@c.Id">Тесттер</a>
-                    <a asp-controller="Assignments" asp-action="Index" asp-route-courseId="@c.Id">Тапсырмалар</a>
-                    <a asp-action="Students" asp-route-id="@c.Id">Студенттер</a>
-                    @if (c.Status == PublicationStatus.Published) { <a asp-area="" asp-controller="Courses" asp-action="Details" asp-route-slug="@c.Slug">Каталогта</a> }
-                    @if (c.Status != PublicationStatus.Published) { <form asp-action="Publish" method="post"><input type="hidden" name="id" value="@c.Id" /><button type="submit">Жариялау</button></form> }
-                    @if (c.Status == PublicationStatus.Published) { <form asp-action="Unpublish" method="post"><input type="hidden" name="id" value="@c.Id" /><button type="submit">Draft-қа қайтару</button></form> }
-                    @if (c.Status != PublicationStatus.Archived) { <form asp-action="Archive" method="post" data-confirm="Курсты архивке жіберу керек пе? Студенттер оны көрмейді."><input type="hidden" name="id" value="@c.Id" /><button type="submit">Архив</button></form> }
-                </td>
-            </tr>
-        }
-    </tbody></table></div>
+    <div class="stack">
+    @foreach (var c in Model)
+    {
+        <article class="panel course-admin-row">
+            <partial name="_CourseBadge" model="@((c.Title, c.Slug))" />
+            <div class="course-admin-main">
+                <div class="row"><h3 class="mb-0">@c.Title</h3><partial name="_PublicationBadge" model="c.Status" /></div>
+                <p class="muted-small mb-0">@c.Category · @c.Students студент · @c.Lessons сабақ · @c.Tests тест · @c.Assignments тапсырма</p>
+                <div class="actions course-links">
+                    <a class="btn btn-small btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@c.Id"><partial name="_Icon" model="@("layers")" />Мазмұн</a>
+                    <a class="btn btn-small btn-ghost" asp-controller="Tests" asp-action="Index" asp-route-courseId="@c.Id"><partial name="_Icon" model="@("clipboard")" />Тесттер</a>
+                    <a class="btn btn-small btn-ghost" asp-controller="Assignments" asp-action="Index" asp-route-courseId="@c.Id"><partial name="_Icon" model="@("terminal")" />Тапсырмалар</a>
+                    <a class="btn btn-small btn-ghost" asp-action="Students" asp-route-id="@c.Id"><partial name="_Icon" model="@("users")" />Студенттер</a>
+                </div>
+            </div>
+            <div class="actions course-state-actions">
+                <a class="btn btn-small btn-plain" asp-action="Edit" asp-route-id="@c.Id"><partial name="_Icon" model="@("edit")" />Өзгерту</a>
+                @if (c.Status == PublicationStatus.Published) { <a class="btn btn-small btn-plain" asp-area="" asp-controller="Courses" asp-action="Details" asp-route-slug="@c.Slug"><partial name="_Icon" model="@("external")" />Каталогта</a> }
+                @if (c.Status != PublicationStatus.Published) { <form asp-action="Publish" method="post"><input type="hidden" name="id" value="@c.Id" /><button class="btn btn-small" type="submit"><partial name="_Icon" model="@("upload")" />Жариялау</button></form> }
+                @if (c.Status == PublicationStatus.Published) { <form asp-action="Unpublish" method="post"><input type="hidden" name="id" value="@c.Id" /><button class="btn btn-small btn-ghost" type="submit">Жобаға қайтару</button></form> }
+                @if (c.Status != PublicationStatus.Archived) { <form asp-action="Archive" method="post" data-confirm="Курсты архивке жіберу керек пе? Студенттер оны көрмейді." data-confirm-danger data-confirm-label="Архивтеу"><input type="hidden" name="id" value="@c.Id" /><button class="btn btn-small btn-plain danger" type="submit"><partial name="_Icon" model="@("archive")" />Архив</button></form> }
+            </div>
+        </article>
+    }
+    </div>
 }

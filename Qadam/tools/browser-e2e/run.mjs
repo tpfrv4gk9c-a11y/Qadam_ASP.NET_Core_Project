@@ -1,12 +1,13 @@
 // Qadam Phase 01 — нақты браузердегі E2E сценарий (Playwright-core + жүйелік Chrome).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
 
 const B = process.env.QADAM_BASE_URL ?? 'http://localhost:5299';
 const ADMIN_EMAIL = process.env.QADAM_E2E_ADMIN_EMAIL, ADMIN_PASSWORD = process.env.QADAM_E2E_ADMIN_PASSWORD;
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) { console.error('QADAM_E2E_ADMIN_EMAIL және QADAM_E2E_ADMIN_PASSWORD орнатыңыз (Bootstrap admin).'); process.exit(2); }
-const SHOTS = (process.env.QADAM_SHOTS_DIR ?? fileURLToPath(new URL('./shots/', import.meta.url))).replace(/[/]?$/, '/');
+const SHOTS = (process.env.QADAM_SHOTS_DIR ?? path.join(os.tmpdir(), 'qadam-e2e', 'shots')).replace(/[/]?$/, '/');
 fs.mkdirSync(SHOTS, { recursive: true });
 const stamp = Date.now().toString().slice(-6);
 const teacherEmail = `e2e.teacher.${stamp}@qadam.local`;
@@ -40,7 +41,14 @@ async function logout(page) {
   const btn = page.locator('form[action="/Account/Logout"] button').first();
   await Promise.all([page.waitForNavigation(), btn.click()]);
 }
-const submitIn = async (page, formSel) => Promise.all([page.waitForNavigation(), page.locator(formSel).locator('button[type=submit]').first().click()]);
+// Растау қажет формалар (data-confirm) сайттың өз модаль терезесі арқылы расталады.
+const submitIn = async (page, formSel) => {
+  const form = page.locator(formSel).first();
+  if ((await form.getAttribute('data-confirm')) === null)
+    return Promise.all([page.waitForNavigation(), form.locator('button[type=submit]').first().click()]);
+  await form.locator('button[type=submit]').first().click();
+  return Promise.all([page.waitForNavigation(), page.locator('dialog.modal[open] [data-confirm-ok]').click()]);
+};
 
 let step = 0; const S = (m) => log(`${String(++step).padStart(2, '0')}.`, m);
 
@@ -162,6 +170,19 @@ await student.locator('label', { hasText: 'Дұрыс' }).locator('input').first
 await submitIn(student, 'form[action*="/Student/Tests/Submit"]');
 await expectText(student, '100');
 await shot(student, '10-test-result');
+S('AI өшірулі: нәтиже, dashboard, AI беттері — бірыңғай «AI жұмыс істеп тұрған жоқ» хабарламасы, жалған AI жоқ');
+const AI_OFF = 'Кешірім өтінеміз, жасанды интеллект (AI) қазір жұмыс істеп тұрған жоқ.';
+await expectText(student, 'Жауаптар мен түсіндірмелер'); await expectText(student, 'Қате жауаптар жоқ.'); // барлығы дұрыс — AI қажет емес
+for (const path of ['/Student', '/Student/Ai', '/Student/Ai/Recommendations', '/Student/Ai/StudyPlan', '/Student/Tutor']) {
+  const r = await student.goto(B + path);
+  if (r.status() !== 200) problems.push(`AI өшірулі: ${path} HTTP ${r.status()}`);
+  await expectText(student, AI_OFF);
+  await expectText(student, 'AI қызметі уақытша қолжетімсіз. Платформаның қалған мүмкіндіктерін пайдалана аласыз.');
+  if (await student.locator('.ai-label').count()) problems.push(`AI өшірулі: ${path} бетінде AI мазмұны көрсетілді`);
+}
+if ((await student.locator('#tutor-message[disabled]').count()) !== 1) problems.push('AI өшірулі: Tutor хабарлама өрісі бұғатталмаған');
+if ((await student.locator('#tutor-form button[type=submit][disabled]').count()) !== 1) problems.push('AI өшірулі: Tutor «Жіберу» батырмасы бұғатталмаған');
+await shot(student, '10b-ai-unavailable');
 S('Student тапсырма жібереді (код орындалмайды)');
 await student.goto(`${B}/Student/Assignments`);
 await student.locator('a[href*="/Student/Assignments/Details/"]').filter({ hasText: /./ }).first().click(); await student.waitForLoadState();
@@ -183,6 +204,17 @@ await student.goto(B + '/Student'); await expectText(student, courseTitle);
 await shot(student, '13-student-dashboard');
 S('Teacher dashboard нақты деректерді көрсетеді');
 await teacher.goto(B + '/Teacher'); await shot(teacher, '14-teacher-dashboard');
+S('Бес міндетті есеп және CSV экспорт жұмыс істейді');
+for (const [action, title] of [['Index', 'Курстар бойынша'], ['Progress', 'Курс прогресі'], ['Tests', 'Тест нәтижелері'], ['Activity', 'Белсенділік'], ['Xp', 'XP']]) {
+  const r = await teacher.goto(`${B}/Teacher/Reports/${action}?CourseId=${courseId}`);
+  if (r.status() !== 200) problems.push(`Есеп ${action}: HTTP ${r.status()}`);
+  await expectText(teacher, title);
+  if (action !== 'Index') {
+    const csv = await teacher.request.get(`${B}/Teacher/Reports/${action}?CourseId=${courseId}&format=csv`);
+    if (csv.status() !== 200 || !(csv.headers()['content-type'] ?? '').includes('csv')) problems.push(`CSV ${action}: HTTP ${csv.status()}`);
+  }
+}
+await shot(teacher, '14b-teacher-report');
 S('Student Teacher аймағына кіре алмайды');
 await student.goto(B + '/Teacher'); if (!student.url().includes('AccessDenied')) throw new Error('Student Teacher аймағына кірді!');
 
@@ -195,12 +227,20 @@ const toggle = mobile.locator('.menu-toggle, #menuToggle, [aria-controls]').firs
 if (await toggle.count()) { await toggle.click(); await mobile.waitForTimeout(200); log('   menu aria-expanded =', await toggle.getAttribute('aria-expanded')); await shot(mobile, '16-mobile-menu-open'); }
 await mobile.evaluate(() => localStorage.setItem('qadam-theme', 'dark'));
 await mobile.goto(B + '/Courses');
-const dark = await mobile.evaluate(() => document.body.classList.contains('dark'));
+const dark = await mobile.evaluate(() => document.documentElement.dataset.theme === 'dark');
 log('   dark class =', dark);
 await shot(mobile, '17-mobile-catalog-dark');
 const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 log('   horizontal overflow px =', overflow);
 if (!dark) problems.push('Dark theme қолданылмады');
+S('Тақырып сақталады: басқа бетке өткенде және toggle-дан кейін қайта жүктегенде');
+await mobile.goto(B + '/Home/Games');
+if ((await mobile.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') problems.push('Dark тақырып басқа бетте сақталмады');
+await mobile.locator('[data-theme-toggle]').first().click();
+await mobile.reload();
+if ((await mobile.evaluate(() => document.documentElement.dataset.theme)) !== 'light') problems.push('Тақырып ауыстыру қайта жүктегенде сақталмады');
+await mobile.locator('[data-theme-toggle]').first().click();
+await mobile.goto(B + '/Courses');
 if (overflow > 2) problems.push(`Mobile horizontal overflow ${overflow}px on /Courses`);
 await student.evaluate(() => localStorage.setItem('qadam-theme', 'dark'));
 await student.goto(B + '/Student'); await shot(student, '18-student-dashboard-dark');

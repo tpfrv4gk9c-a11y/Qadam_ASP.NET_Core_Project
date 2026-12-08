@@ -1,12 +1,12 @@
 @model LevelInfo
 @* Деңгей картасы: мәндер тек LevelInfo.From (ledger SUM) нәтижесінен. *@
 <section class="level-card" aria-label="Деңгей және XP">
-    <div class="level-badge" aria-hidden="true">@Model.Level</div>
-    <div>
+    <div class="level-badge" aria-hidden="true"><small>LVL</small>@Model.Level</div>
+    <div class="level-body">
         <small>Деңгей @Model.Level · барлығы</small>
         <b class="big">@Model.TotalXp XP</b>
         <div class="xp-bar" role="progressbar" aria-label="Келесі деңгейге дейінгі прогресс" aria-valuemin="0" aria-valuemax="@Model.XpPerLevel" aria-valuenow="@Model.XpIntoLevel"><i style="width:@Model.ProgressPercent%"></i></div>
         <small>@Model.XpIntoLevel / @Model.XpPerLevel XP · келесі деңгейге @Model.XpToNextLevel XP қалды</small>
     </div>
-    <a class="btn btn-small" asp-area="Student" asp-controller="Gamification" asp-action="History">XP тарихы</a>
+    <a class="btn btn-small btn-light" asp-area="Student" asp-controller="Gamification" asp-action="History"><partial name="_Icon" model="@("history")" />XP тарихы</a>
 </section>

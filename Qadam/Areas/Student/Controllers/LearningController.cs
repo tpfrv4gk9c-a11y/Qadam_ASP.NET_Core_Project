@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
 using Qadam.Models.Common;
 using Qadam.Services.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Interfaces;
 using Qadam.ViewModels.Student;
 
@@ -64,14 +65,21 @@ public sealed class LearningController(ApplicationDbContext db, IProgressService
         var courseId = resource.Topic.CourseId;
         if (!await db.Enrollments.AnyAsync(x => x.CourseId == courseId && x.StudentId == UserId)) return Forbid();
 
-        var ordered = await db.Resources.AsNoTracking()
+        var outline = await db.Resources.AsNoTracking()
             .Where(x => x.Topic.CourseId == courseId && x.Status == PublicationStatus.Published && x.Topic.Status == PublicationStatus.Published)
             .OrderBy(x => x.Topic.Order).ThenBy(x => x.Order)
-            .Select(x => new ResourceNavItem(x.Id, x.Title)).ToListAsync();
+            .Select(x => new { x.Id, x.Title, x.Type, x.TopicId, TopicTitle = x.Topic.Title, TopicOrder = x.Topic.Order }).ToListAsync();
+        var ordered = outline.Select(x => new ResourceNavItem(x.Id, x.Title)).ToList();
+        var completed = (await db.ResourceProgress.AsNoTracking().Where(x => x.StudentId == UserId && x.Resource.Topic.CourseId == courseId)
+            .Select(x => x.ResourceId).ToListAsync()).ToHashSet();
         var index = ordered.FindIndex(x => x.Id == id);
         return View(new LessonViewModel
         {
             Resource = resource,
+            Curriculum = outline.GroupBy(x => new { x.TopicId, x.TopicTitle, x.TopicOrder })
+                .Select(g => new CurriculumTopic(g.Key.TopicId, g.Key.TopicOrder, g.Key.TopicTitle,
+                    g.Select(x => new CurriculumItem(x.Id, x.Title, x.Type, completed.Contains(x.Id))).ToList()))
+                .ToList(),
             Previous = index > 0 ? ordered[index - 1] : null,
             Next = index >= 0 && index < ordered.Count - 1 ? ordered[index + 1] : null,
             IsCompleted = await db.ResourceProgress.AnyAsync(x => x.ResourceId == id && x.StudentId == UserId),
@@ -87,7 +95,20 @@ public sealed class LearningController(ApplicationDbContext db, IProgressService
         try
         {
             var created = await progress.CompleteResourceAsync(id, UserId);
-            TempData["Success"] = created ? "Материал аяқталды деп белгіленді." : "Бұл материал бұрын аяқталған.";
+            if (!created)
+            {
+                TempData["Success"] = "Бұл материал бұрын аяқталған.";
+            }
+            else
+            {
+                // Тек ledger-дегі нақты жазба көрсетіледі (жалған XP жоқ).
+                var source = id.ToString();
+                var awarded = await db.XpEvents.AsNoTracking()
+                    .Where(x => x.UserId == UserId && x.RuleCode == XpRuleCodes.ResourceCompleted && x.SourceId == source)
+                    .Select(x => (int?)x.Points).FirstOrDefaultAsync();
+                TempData["Success"] = awarded is { } xp ? $"Материал аяқталды деп белгіленді. +{xp} XP алдыңыз." : "Материал аяқталды деп белгіленді.";
+                if (awarded is { } points) TempData["XpToast"] = points;
+            }
         }
         catch (InvalidOperationException ex) when (ex.IsBusinessRule()) { return NotFound(); }
         catch (UnauthorizedAccessException) { return Forbid(); }

@@ -20,6 +20,9 @@ public sealed class GamificationToastsViewComponent(IAchievementService achievem
         if (userId is null) return Content(string.Empty);
 
         var toasts = new List<ToastItem>();
+        // Нақты серверлік XP марапаты болса ғана (LearningController.Complete ledger-ден оқиды).
+        if (TempData["XpToast"] is int xp && xp > 0)
+            toasts.Add(new ToastItem("xp", $"+{xp} XP", "Материалды аяқтағаныңыз үшін.", "bolt"));
         try
         {
             var level = await gamification.GetLevelAsync(userId, HttpContext.RequestAborted);

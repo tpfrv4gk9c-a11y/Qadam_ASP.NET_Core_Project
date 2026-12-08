@@ -1,0 +1,6 @@
+@model (string? Language, string Text)
+@* Код блогы: тіл белгісі + «Көшіру» батырмасы. Мәтін Razor арқылы encode етіледі; код серверде орындалмайды. *@
+<div class="code-wrap">
+    <div class="code-head"><span class="code-lang">@(string.IsNullOrWhiteSpace(Model.Language) ? "код" : Model.Language)</span><button class="copy-btn" type="button" data-copy-code aria-label="Кодты көшіру"><partial name="_Icon" model="@("copy")" /><span data-copy-label>Көшіру</span></button></div>
+    <pre class="code-block" data-lang="@Model.Language"><code>@Model.Text</code></pre>
+</div>

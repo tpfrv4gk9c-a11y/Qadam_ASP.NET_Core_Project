@@ -23,5 +23,8 @@
     <Compile Remove="Tests\**\*.cs" />
     <Content Remove="Tests\**\*" />
     <None Remove="Tests\**\*" />
+    <!-- Браузер E2E құралдары және SDK баптауы production publish-ке кірмейді. -->
+    <Content Remove="tools\**\*;global.json" />
+    <None Remove="tools\**\*" />
   </ItemGroup>
 </Project>

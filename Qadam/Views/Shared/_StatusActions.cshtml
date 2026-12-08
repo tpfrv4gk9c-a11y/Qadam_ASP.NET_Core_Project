@@ -1,0 +1,14 @@
+@model (string Action, int Id, PublicationStatus Current, string Noun)
+@* Жариялау / жобаға қайтару / архивтеу: бірыңғай батырмалар (тақырып және материал үшін). *@
+@if (Model.Current != PublicationStatus.Published)
+{
+    <form asp-action="@Model.Action" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="Published" /><button class="btn btn-small btn-soft" type="submit"><partial name="_Icon" model="@("upload")" />Жариялау</button></form>
+}
+@if (Model.Current == PublicationStatus.Published)
+{
+    <form asp-action="@Model.Action" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="Draft" /><button class="btn btn-small btn-plain" type="submit">Жобаға қайтару</button></form>
+}
+@if (Model.Current != PublicationStatus.Archived)
+{
+    <form asp-action="@Model.Action" method="post" data-confirm="@($"{Model.Noun} архивтеу керек пе? Студенттер оны көрмейді.")" data-confirm-danger data-confirm-label="Архивтеу"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="Archived" /><button class="btn btn-small btn-plain danger" type="submit" title="Архивтеу"><partial name="_Icon" model="@("archive")" /><span class="visually-hidden">Архивтеу</span></button></form>
+}

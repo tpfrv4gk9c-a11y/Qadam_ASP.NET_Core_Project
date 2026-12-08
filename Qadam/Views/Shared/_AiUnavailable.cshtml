@@ -1,0 +1,12 @@
+@model string?
+@*
+    AI қолжетімсіз кездегі бірыңғай компонент. Студентке техникалық себеп (API кілті т.б.) көрсетілмейді —
+    нақты конфигурация күйі тек Admin → AI мониторинг бетінде. Модель: "compact" — қысқа нұсқа (dashboard, нәтиже беті).
+*@
+<section class="ai-unavailable @(Model == "compact" ? "compact" : null)" role="status" aria-live="polite">
+    <span class="ai-unavailable-icon" aria-hidden="true"><partial name="_Icon" model="@("wifi-off")" /></span>
+    <div>
+        <h2>@Qadam.Services.AI.AiMessages.Unavailable</h2>
+        <p>@Qadam.Services.AI.AiMessages.UnavailableDetails</p>
+    </div>
+</section>

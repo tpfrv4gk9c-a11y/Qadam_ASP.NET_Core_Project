@@ -1,46 +1,83 @@
 @model AiAdminSummary
-@{ ViewData["Title"] = "AI мониторинг"; }
-<div class="dashboard-heading"><div><span class="eyebrow">ADMIN</span><h1>AI мониторинг</h1><p class="muted-small">Тек агрегат статистика. Студенттердің хабарламалары, талдау мәтіндері және API кілті мұнда көрсетілмейді.</p></div><a class="btn btn-ghost" asp-controller="Dashboard" asp-action="Index">Тақтаға оралу</a></div>
-<section class="panel">
-    <h2>Конфигурация</h2>
-    <p>Күйі: <span class="status-badge @(Model.Available ? "ok" : "alt")">@(Model.Available ? "Қосулы" : Model.Enabled ? "Қосулы, бірақ қолжетімсіз" : "Өшірулі")</span>
-       · Provider: <b>@Model.Provider</b> · Модель: <b>@Model.Model</b> · API кілті: <b>@(Model.Available ? "бапталған (мәні көрсетілмейді)" : "—")</b></p>
-    @if (!Model.Available && Model.UnavailableReason is { } reason) { <p class="muted-small">@reason</p> }
-    <form method="post" asp-action="Check" data-ai-form>
-        <button class="btn btn-small" type="submit" data-loading-text="Тексерілуде…" disabled="@(!Model.Available)">Provider байланысын тексеру</button>
-        <span class="muted-small">Бір шағын сұраныс жібереді және квотаға есептеледі.</span>
-    </form>
+@{
+    ViewData["Title"] = "AI мониторинг";
+    var (tone, icon, hint) = Model.State switch
+    {
+        AiServiceState.Available => ("ok", "check-circle", "Соңғы нақты provider жауабы сәтті болды."),
+        AiServiceState.ConfiguredNotVerified => ("info", "help", "Кілт бапталған, бірақ provider-мен нақты байланыс әлі тексерілмеген. «Provider байланысын тексеру» батырмасын басыңыз."),
+        AiServiceState.InvalidCredentials => ("danger", "key", "Provider API кілтті қабылдамады (401/403). Кілтті user-secrets немесе environment variable арқылы жаңартыңыз."),
+        AiServiceState.RateLimited => ("warn", "clock", "Provider лимиті (429). Біраз уақыттан кейін қайталаңыз немесе квотаны тексеріңіз."),
+        AiServiceState.ProviderUnavailable => ("danger", "wifi-off", "Provider қолжетімсіз (5xx, желі немесе timeout)."),
+        AiServiceState.NotConfigured => ("warn", "key", "API кілті конфигурацияланбаған. Студенттерге «AI қазір жұмыс істеп тұрған жоқ» хабарламасы көрсетіледі."),
+        _ => ("alt", "ban", "AI функциялары өшірулі (Ai:Enabled = false). Студенттерге «AI қазір жұмыс істеп тұрған жоқ» хабарламасы көрсетіледі.")
+    };
+}
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("sparkle")" />Жүйе</span><h1>AI мониторинг</h1><p>Тек агрегат статистика. Студенттердің хабарламалары, талдау мәтіндері және API кілті мұнда көрсетілмейді.</p></div>
+    <a class="btn btn-ghost" asp-controller="Dashboard" asp-action="Index"><partial name="_Icon" model="@("arrow-left")" />Тақтаға оралу</a>
+</div>
+
+<section class="panel ai-state ai-state-@tone">
+    <div class="ai-state-main">
+        <span class="icon-chip @(tone switch { "ok" => "success", "danger" => "danger", "warn" => "warning", "info" => "info", _ => "" })"><partial name="_Icon" model="icon" /></span>
+        <div>
+            <span class="muted-small">Сервис күйі</span>
+            <h2><span class="status-badge @tone dot">@Model.State.ToDisplay()</span></h2>
+            <p class="muted mb-0">@hint</p>
+            @if (Model.StateObservedAt is { } at) { <p class="muted-small mb-0">Күй анықталған уақыт: @at.ToString("dd.MM.yyyy HH:mm") UTC</p> }
+        </div>
+    </div>
+    <dl class="ai-config">
+        <div><dt>Ai:Enabled</dt><dd>@(Model.Enabled ? "true" : "false")</dd></div>
+        <div><dt>Provider</dt><dd>@Model.Provider</dd></div>
+        <div><dt>Модель</dt><dd><code>@Model.Model</code></dd></div>
+        <div><dt>API кілті</dt><dd>@(Model.Available ? "бапталған (мәні көрсетілмейді)" : "—")</dd></div>
+    </dl>
+    @if (!Model.Available && Model.UnavailableReason is { } reason) { <p class="notice warning mb-0">@reason</p> }
+    <div class="ai-state-actions">
+        <form method="post" asp-action="Check" data-ai-form>
+            <button class="btn btn-small" type="submit" data-loading-text="Тексерілуде…" disabled="@(!Model.Available)"><partial name="_Icon" model="@("refresh")" />Provider байланысын тексеру</button>
+        </form>
+        <span class="muted-small">Бір шағын сұраныс жібереді және квотаға есептеледі. Бет ашылғанда AI шақырылмайды.</span>
+    </div>
     @if (Model.Health is { } h)
     {
-        <p class="muted-small">Соңғы тексеріс: @h.CheckedAt.ToString("dd.MM.yyyy HH:mm") UTC · @(h.Ok ? "сәтті" : "сәтсіз: " + h.Category.ToDisplay()) · @h.LatencyMs мс</p>
+        <p class="muted-small mb-0">Соңғы тексеріс: @h.CheckedAt.ToString("dd.MM.yyyy HH:mm") UTC · @(h.Ok ? "сәтті" : "сәтсіз: " + h.Category.ToDisplay()) · @h.LatencyMs мс</p>
     }
-    else { <p class="muted-small">Осы сервер іске қосылғаннан бері тексеріс жасалмаған.</p> }
+    else { <p class="muted-small mb-0">Осы сервер іске қосылғаннан бері қолмен тексеріс жасалмаған.</p> }
+    <details class="ai-setup-help">
+        <summary>API кілтін қалай қосамын?</summary>
+        <pre class="code-block"><code>dotnet user-secrets set "Ai:ApiKey" "&lt;GROQ_API_KEY&gt;"
+dotnet user-secrets set "Ai:Enabled" "true"</code></pre>
+        <p class="muted-small">Production-да environment variable қолданыңыз: <code>Ai__ApiKey</code>, <code>Ai__Enabled</code>. Кілт кодта, конфиг файлында немесе браузерде сақталмайды. Кейін қосымшаны қайта іске қосыңыз.</p>
+    </details>
 </section>
+
 <div class="metric-grid">
-    <div class="metric"><b>@Model.Total</b><span>Provider сұраныстары (барлығы)</span><small>Бүгін: @Model.Today</small></div>
-    <div class="metric"><b>@Model.Succeeded</b><span>Сәтті</span><small>Сәтсіз: @Model.Failed · Күтуде: @Model.Pending</small></div>
-    <div class="metric"><b>@Model.CacheHits</b><span>Кэштен (AI шақырылмаған)</span></div>
-    <div class="metric"><b>@Model.KnownTokens</b><span>Токен (provider хабарлаған)</span><small>Токені белгісіз сұраныс: @Model.UnknownTokenRequests</small></div>
-    <div class="metric"><b>@(Model.AverageDurationMs?.ToString("0") ?? "—")</b><span>Орташа ұзақтық, мс</span></div>
+    <div class="metric"><span>Provider сұраныстары</span><b>@Model.Total</b><small>Бүгін: @Model.Today</small></div>
+    <div class="metric"><span>Сәтті</span><b>@Model.Succeeded</b><small>Сәтсіз: @Model.Failed · Күтуде: @Model.Pending</small></div>
+    <div class="metric"><span>Кэштен (AI шақырылмаған)</span><b>@Model.CacheHits</b></div>
+    <div class="metric"><span>Токен (provider хабарлаған)</span><b>@Model.KnownTokens</b><small>Токені белгісіз: @Model.UnknownTokenRequests</small></div>
+    <div class="metric"><span>Орташа ұзақтық</span><b>@(Model.AverageDurationMs?.ToString("0") ?? "—")</b><small>миллисекунд</small></div>
 </div>
 <div class="two-column">
     <section>
-        <h2>Функция бойынша</h2>
-        @if (Model.ByFeature.Count == 0) { <p class="muted">Әзірге AI сұранысы жоқ.</p> }
+        <div class="section-title"><h2>Функция бойынша</h2></div>
+        @if (Model.ByFeature.Count == 0) { <div class="empty-state compact"><p>Әзірге AI сұранысы жоқ.</p></div> }
         else
         {
             <div class="table-wrap"><table><thead><tr><th>Функция</th><th>Жазба</th><th>Сәтсіз</th><th>Кэш</th></tr></thead><tbody>
-                @foreach (var f in Model.ByFeature) { <tr><td>@f.Feature.ToDisplay()</td><td>@f.Total</td><td>@f.Failed</td><td>@f.CacheHits</td></tr> }
+                @foreach (var f in Model.ByFeature) { <tr><td>@f.Feature.ToDisplay()</td><td class="tabular">@f.Total</td><td class="tabular">@f.Failed</td><td class="tabular">@f.CacheHits</td></tr> }
             </tbody></table></div>
         }
     </section>
     <section>
-        <h2>Соңғы қателер</h2>
-        @if (Model.RecentErrors.Count == 0) { <p class="muted">Қате тіркелмеген.</p> }
+        <div class="section-title"><h2>Соңғы қателер</h2></div>
+        @if (Model.RecentErrors.Count == 0) { <div class="empty-state compact"><p>Қате тіркелмеген.</p></div> }
         else
         {
             <div class="table-wrap"><table><thead><tr><th>Уақыт (UTC)</th><th>Функция</th><th>Санат</th></tr></thead><tbody>
-                @foreach (var e in Model.RecentErrors) { <tr><td>@e.At.ToString("dd.MM HH:mm")</td><td>@e.Feature.ToDisplay()</td><td>@e.Category.ToDisplay()</td></tr> }
+                @foreach (var e in Model.RecentErrors) { <tr><td class="tabular">@e.At.ToString("dd.MM HH:mm")</td><td>@e.Feature.ToDisplay()</td><td><span class="status-badge danger">@e.Category.ToDisplay()</span></td></tr> }
             </tbody></table></div>
         }
     </section>

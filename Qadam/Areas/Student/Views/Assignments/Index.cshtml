@@ -1,14 +1,24 @@
 @model IReadOnlyList<StudentAssignmentRow>
 @{ ViewData["Title"] = "Тапсырмаларым"; }
-<div class="dashboard-heading"><h1>Тапсырмаларым</h1></div>
-@if (Model.Count == 0) { <div class="empty-state">Тіркелген курстарыңызда жарияланған тапсырма жоқ.</div> }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("terminal")" />Практика</span><h1>Тапсырмаларым</h1><p>Тіркелген курстарыңыздағы жарияланған практикалық тапсырмалар.</p></div>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("terminal")" /></span><h2>Тапсырма жоқ</h2><p>Тіркелген курстарыңызда жарияланған тапсырма әзірге жоқ.</p></div>
+}
 else
 {
-    <div class="table-wrap"><table><thead><tr><th>Тапсырма</th><th>Курс</th><th>Мерзімі (UTC)</th><th>Күйі</th><th>Баға</th><th></th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Тапсырма</th><th>Курс</th><th>Мерзімі (UTC)</th><th>Күйі</th><th>Баға</th><th><span class="visually-hidden">Әрекет</span></th></tr></thead><tbody>
         @foreach (var row in Model)
         {
             var a = row.Assignment;
-            <tr><td>@a.Title</td><td>@a.Course.Title</td><td>@(a.DueDate?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td><td><span class="status-badge">@(row.Latest?.Status.ToDisplay() ?? "Тапсырылмаған")</span></td><td>@(row.Latest?.Score is int s ? $"{s}/{a.MaxScore}" : "—")</td><td><a asp-action="Details" asp-route-id="@a.Id">Ашу</a></td></tr>
+            var overdue = row.Latest is null && a.DueDate is { } d && d < DateTime.UtcNow;
+            <tr><td><b>@a.Title</b></td><td class="muted">@a.Course.Title</td>
+                <td class="tabular">@(a.DueDate?.ToString("dd.MM.yyyy HH:mm") ?? "—")@if (overdue) { <span class="status-badge danger">мерзімі өтті</span> }</td>
+                <td><partial name="_SubmissionBadge" model="row.Latest?.Status" /></td>
+                <td class="tabular">@(row.Latest?.Score is int s ? $"{s}/{a.MaxScore}" : "—")</td>
+                <td><a asp-action="Details" asp-route-id="@a.Id">Ашу</a></td></tr>
         }
     </tbody></table></div>
 }

@@ -1,13 +1,26 @@
 @model IReadOnlyList<TestAttempt>
 @{ ViewData["Title"] = "Тест тарихы"; }
-<div class="dashboard-heading"><h1>Тест әрекеттерінің тарихы</h1></div>
-@if (Model.Count == 0) { <div class="empty-state">Әзірге тест тапсырылмаған.</div> }
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("history")" />Тесттер</span><h1>Тест тарихы</h1><p>Барлық тапсырылған тест әрекеттері — нәтиже, түсіндірме және AI талдауы.</p></div>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("clipboard")" /></span><h2>Әзірге тест тапсырылмаған</h2><p>Курс бетіндегі тесттерден бастаңыз.</p><a class="btn" asp-area="Student" asp-controller="Dashboard" asp-action="Index">Курстарыма өту</a></div>
+}
 else
 {
-    <div class="table-wrap"><table><thead><tr><th>Тест</th><th>Курс</th><th>Күні (UTC)</th><th>Ұпай</th><th>Нәтиже</th><th></th></tr></thead><tbody>
+    <div class="metric-grid">
+        <div class="metric"><span>Барлық әрекет</span><b>@Model.Count</b></div>
+        <div class="metric"><span>Өткен</span><b>@Model.Count(x => x.Passed)</b></div>
+        <div class="metric"><span>Орташа нәтиже</span><b>@Model.Average(x => x.Percentage).ToString("0.#")%</b></div>
+        <div class="metric"><span>Ең жақсы</span><b>@Model.Max(x => x.Percentage).ToString("0.#")%</b></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Тест</th><th>Курс</th><th>Күні (UTC)</th><th>Ұпай</th><th>Нәтиже</th><th><span class="visually-hidden">Әрекет</span></th></tr></thead><tbody>
         @foreach (var a in Model)
         {
-            <tr><td>@a.TestTitleSnapshot</td><td>@a.Test.Course.Title</td><td>@a.SubmittedAt?.ToString("dd.MM.yyyy HH:mm")</td><td>@a.EarnedPoints/@a.MaximumPoints</td><td><span class="status-badge">@a.Percentage.ToString("0.##")% · @(a.Passed ? "өтті" : "өтпеді")</span></td><td><a asp-action="Result" asp-route-id="@a.PublicId">Ашу</a></td></tr>
+            <tr><td><b>@a.TestTitleSnapshot</b></td><td class="muted">@a.Test.Course.Title</td><td class="tabular">@a.SubmittedAt?.ToString("dd.MM.yyyy HH:mm")</td><td class="tabular">@a.EarnedPoints/@a.MaximumPoints</td>
+                <td><span class="status-badge @(a.Passed ? "ok" : "danger")">@a.Percentage.ToString("0.##")% · @(a.Passed ? "өтті" : "өтпеді")</span></td>
+                <td><a asp-action="Result" asp-route-id="@a.PublicId">Ашу</a></td></tr>
         }
     </tbody></table></div>
 }

@@ -246,7 +246,7 @@ public sealed class SecurityIntegrationTests(QadamWebFactory factory) : IClassFi
     public async Task SecurityHeaders_ArePresent_OnPagesErrorsAndStaticFiles()
     {
         var client = factory.CreateBrowserClient();
-        foreach (var path in new[] { "/", "/Account/Login", "/does-not-exist", "/css/app.css" })
+        foreach (var path in new[] { "/", "/Account/Login", "/does-not-exist", "/css/components.css" })
         {
             var response = await client.GetAsync(path);
             Assert.True(response.Headers.Contains("Content-Security-Policy"), path);

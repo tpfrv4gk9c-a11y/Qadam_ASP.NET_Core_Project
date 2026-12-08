@@ -1,41 +1,140 @@
+@model Qadam.ViewModels.Courses.HomeViewModel
+@inject Microsoft.Extensions.Options.IOptions<Qadam.Options.GamificationOptions> GamificationSettings
 @{
     ViewData["Title"] = "Білімге бастар қадам";
+    var g = GamificationSettings.Value;
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
-<section class="hero container">
-    <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> БОЛАШАҚ ОСЫНДА БАСТАЛАДЫ</div>
-        <h1>Біліміңді дамыт.<br><span>Мүмкіндігіңді</span><br>аш.</h1>
-        <p class="hero-text">Qadam — бағдарламалауды теория, код мысалдары, тесттер және практикалық тапсырмалар арқылы үйрететін білім беру платформасы. Курсқа тіркел, сабақтарды аяқта, тест тапсыр және оқытушыдан баға ал.</p>
-        <div class="hero-buttons">
-            <a class="btn" asp-controller="Account" asp-action="Register">Оқуды бастау <span>↗</span></a>
-            <a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">Курстарды көру</a>
-        </div>
-    </div>
-    <div class="hero-visual">
-        <div class="orb orb-one"></div><div class="orb orb-two"></div>
-        <div class="code-window">
-            <div class="window-head"><div class="window-dots"><i></i><i></i><i></i></div><span>your_first_step.cpp</span><span class="window-status">● LIVE</span></div>
-            <div class="code-lines">
-                <div><em>01</em><span class="purple">#include</span> <span class="green">&lt;iostream&gt;</span></div>
-                <div><em>02</em><span class="muted">// Сенің алғашқы қадамың</span></div>
-                <div><em>03</em><span class="purple">int</span> main() {</div>
-                <div><em>04</em>&nbsp;&nbsp;std::cout &lt;&lt; <span class="yellow">"Hello, Qadam!"</span>;</div>
-                <div><em>05</em>&nbsp;&nbsp;<span class="purple">return</span> <span class="orange">0</span>;</div>
-                <div><em>06</em>}</div>
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <span class="pill"><partial name="_Icon" model="@("sparkle")" />AI және ойындандыруы бар білім беру платформасы</span>
+            <h1>Біліміңді дамыт. <span>Әр қадамыңмен алға жылжы.</span></h1>
+            <p class="hero-text">Qadam — бағдарламалауды теория, код мысалдары, тесттер және практикалық тапсырмалар арқылы үйрететін платформа. Курсқа тіркел, сабақтарды аяқта, тест тапсыр және оқытушыдан кері байланыс ал.</p>
+            <div class="hero-buttons">
+                @if (signedIn)
+                {
+                    var area = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
+                    <a class="btn btn-lg" asp-area="@area" asp-controller="Dashboard" asp-action="Index">Оқуды жалғастыру<partial name="_Icon" model="@("arrow-right")" /></a>
+                }
+                else
+                {
+                    <a class="btn btn-lg" asp-controller="Account" asp-action="Register">Оқуды бастау<partial name="_Icon" model="@("arrow-right")" /></a>
+                }
+                <a class="btn btn-lg btn-ghost" asp-controller="Courses" asp-action="Index">Курстарды қарау</a>
             </div>
-            <div class="code-result"><span class="result-check">✓</span><div><small>OUTPUT</small><b>Hello, Qadam!</b></div></div>
+            <dl class="hero-stats" aria-label="Платформадағы жарияланған контент">
+                <div><dt>Курс</dt><dd>@Model.Courses</dd></div>
+                <div><dt>Сабақ</dt><dd>@Model.Lessons</dd></div>
+                <div><dt>Тест</dt><dd>@Model.Tests</dd></div>
+                <div><dt>Тапсырма</dt><dd>@Model.Assignments</dd></div>
+            </dl>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+            <div class="mock-window">
+                <div class="mock-head"><span class="dots"><i></i><i></i><i></i></span><span>main.py</span></div>
+                <pre class="mock-code"><span class="c-k">def</span> <span class="c-f">qadam</span>(n):
+    <span class="c-k">for</span> i <span class="c-k">in</span> range(n):
+        print(<span class="c-s">f"Қадам {i + 1}"</span>)
+
+qadam(<span class="c-n">3</span>)</pre>
+                <div class="mock-out"><span>Нәтиже</span>Қадам 1<br />Қадам 2<br />Қадам 3</div>
+            </div>
+            <div class="mock-card mock-xp">
+                <span class="icon-chip success"><partial name="_Icon" model="@("bolt")" /></span>
+                <div><b>+@g.ResourceCompletedXp XP</b><span>Сабақ аяқталды</span></div>
+            </div>
+            <div class="mock-card mock-level">
+                <div class="row"><b>Келесі деңгей</b><span class="muted-small">әр @g.XpPerLevel XP</span></div>
+                <div class="progress sm"><i style="width:65%"></i></div>
+            </div>
         </div>
     </div>
 </section>
-<section class="stats container">
-    <div><b>@ViewBag.Courses</b><span>Жарияланған курс</span></div><div><b>@ViewBag.Lessons</b><span>Сабақ</span></div><div><b>@ViewBag.Tests</b><span>Тест</span></div><div><b>@ViewBag.Assignments</b><span>Практикалық тапсырма</span></div>
+
+<section class="section container" aria-labelledby="courses-title">
+    <div class="section-heading">
+        <div><span class="eyebrow">Курстар</span><h2 id="courses-title">Бағдарламалау курстары</h2></div>
+        <a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">Барлық курстар<partial name="_Icon" model="@("arrow-right")" /></a>
+    </div>
+    @if (Model.Featured.Count == 0)
+    {
+        <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("book")" /></span><h3>Жарияланған курс әзірге жоқ</h3><p>Оқытушылар курс жариялағанда олар осында көрінеді.</p></div>
+    }
+    else
+    {
+        <div class="course-grid">@foreach (var item in Model.Featured) { <partial name="_CourseCard" model="item" /> }</div>
+    }
 </section>
-<section class="section container">
-    <div class="section-heading"><div><div class="eyebrow">QADAM МҮМКІНДІКТЕРІ</div><h2>Үйренудің жаңа жолы</h2></div><p>Теорияны практикамен ұштастыр. Әр қадамың — жаңа жетістік.</p></div>
+
+<section class="section container" aria-labelledby="features-title">
+    <div class="section-heading"><div><span class="eyebrow">Мүмкіндіктер</span><h2 id="features-title">Оқуға қажеттінің бәрі бір жерде</h2></div></div>
     <div class="feature-grid">
-        <a class="feature-card feature-purple" asp-controller="Courses" asp-action="Index"><div class="feature-icon">⌘</div><span class="card-kicker">01 / LEARN</span><h3>Курстар және тесттер</h3><p>C++, Python, Java, SQL, HTML/CSS және JavaScript курстары: сабақ, тест, тапсырма.</p><span class="card-arrow">↗</span></a>
-        <a class="feature-card feature-blue" asp-controller="Home" asp-action="Games"><div class="feature-icon">◇</div><span class="card-kicker">02 / PLAY</span><h3>XP және жетістіктер</h3><p>Нақты оқу әрекеттеріне серверде есептелетін XP, деңгей, жетістіктер және streak.</p><span class="card-arrow">↗</span></a>
-        <a class="feature-card feature-orange" asp-controller="Home" asp-action="Assistant"><div class="feature-icon">✳</div><span class="card-kicker">03 / CREATE</span><h3>AI талдау</h3><p>Келесі кезеңде (Phase 03): материал ұсыну және тест қателерін талдау.</p><span class="card-arrow">↗</span></a>
+        <div class="feature-card"><span class="icon-chip"><partial name="_Icon" model="@("book-open")" /></span><h3>Құрылымды сабақтар</h3><p>Тақырыптарға бөлінген сабақтар: түсіндірме, код мысалы, қорытынды және практикалық жаттығу.</p></div>
+        <div class="feature-card"><span class="icon-chip info"><partial name="_Icon" model="@("clipboard")" /></span><h3>Тесттер</h3><p>Уақыт шегі бар тесттер. Нәтиже мен түсіндірмелер бірден, бағаны тек сервер есептейді.</p></div>
+        <div class="feature-card"><span class="icon-chip warning"><partial name="_Icon" model="@("terminal")" /></span><h3>Практикалық тапсырмалар</h3><p>Мәтін, код немесе repository сілтемесін жіберіңіз — оқытушы бағалап, пікір қалдырады.</p></div>
+        <div class="feature-card"><span class="icon-chip success"><partial name="_Icon" model="@("bar-chart")" /></span><h3>Аналитика</h3><p>Оқытушыға курс прогресі, тест нәтижелері, белсенділік және XP бойынша бес есеп.</p></div>
     </div>
 </section>
-<section class="cta container"><div><div class="eyebrow">ӨЗ ЖОЛЫҢДЫ БАСТА</div><h2>Үлкен жетістік<br>кішкентай қадамнан басталады.</h2><p>Бүгін алғашқы қадамыңды жаса.</p><a class="btn btn-light" asp-controller="Account" asp-action="Register">Тегін тіркелу <span>↗</span></a></div><div class="cta-symbol">Q.</div></section>
+
+<section class="section container" aria-labelledby="process-title">
+    <div class="section-heading"><div><span class="eyebrow">Оқу процесі</span><h2 id="process-title">Төрт қадаммен нәтижеге</h2></div></div>
+    <ol class="steps">
+        <li><span class="step-num">1</span><h3>Курсты таңда</h3><p>Каталогтан деңгейіңізге сай курсқа тіркеліңіз.</p></li>
+        <li><span class="step-num">2</span><h3>Сабақты оқы</h3><p>Түсіндірме мен код мысалдарын оқып, жаттығуды орындаңыз.</p></li>
+        <li><span class="step-num">3</span><h3>Тест тапсыр</h3><p>Білімді тексеріп, қателеріңіздің түсіндірмесін қараңыз.</p></li>
+        <li><span class="step-num">4</span><h3>Практикада қолдан</h3><p>Тапсырманы жіберіп, оқытушыдан баға мен пікір алыңыз.</p></li>
+    </ol>
+</section>
+
+<section class="section container split-feature" aria-labelledby="xp-title">
+    <div>
+        <span class="eyebrow">Ойындандыру</span>
+        <h2 id="xp-title">XP, деңгей және жетістіктер</h2>
+        <p class="muted">Ұпайлар тек нақты оқу әрекеттері үшін серверде бір рет беріледі. Әр @g.XpPerLevel XP — жаңа деңгей.</p>
+        <ul class="check-list">
+            <li><partial name="_Icon" model="@("check-circle")" />Материалды аяқтау — <b>+@g.ResourceCompletedXp XP</b></li>
+            <li><partial name="_Icon" model="@("check-circle")" />Тесттен алғаш рет өту — <b>+@g.TestFirstPassXp XP</b></li>
+            <li><partial name="_Icon" model="@("check-circle")" />Тапсырма ≥ @g.AssignmentPassThresholdPercent% — <b>+@g.AssignmentPassedXp XP</b></li>
+            <li><partial name="_Icon" model="@("check-circle")" />Курсты аяқтау — <b>+@g.CourseCompletedXp XP</b></li>
+        </ul>
+        <a class="btn btn-ghost" asp-controller="Home" asp-action="Games">Толығырақ<partial name="_Icon" model="@("arrow-right")" /></a>
+    </div>
+    <div class="feature-panel" aria-hidden="true">
+        <div class="mini-achievements">
+            @foreach (var a in AchievementCatalog.All.OrderBy(x => x.SortOrder).Take(6))
+            {
+                <div class="mini-ach"><partial name="_Icon" model="a.IconKey" /><span>@a.Name</span></div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section container split-feature reverse" aria-labelledby="ai-title">
+    <div>
+        <span class="eyebrow">AI көмекші</span>
+        <h2 id="ai-title">Қателерді түсіндіретін жеке көмекші</h2>
+        <p class="muted">AI тек сіздің келісіміңізбен іске қосылады, бағаңызды немесе XP-ті өзгертпейді және қателесуі мүмкін — әр жауап анық белгіленеді.</p>
+        <ul class="check-list">
+            <li><partial name="_Icon" model="@("check-circle")" />Тест қателерін талдау және қайталауға материал</li>
+            <li><partial name="_Icon" model="@("check-circle")" />Әлсіз тақырыптарға қарай жеке ұсыныс</li>
+            <li><partial name="_Icon" model="@("check-circle")" />Бағдарламалау бойынша AI Tutor</li>
+            <li><partial name="_Icon" model="@("check-circle")" />7 күндік оқу жоспары</li>
+        </ul>
+        <a class="btn btn-ghost" asp-controller="Home" asp-action="Assistant">AI туралы<partial name="_Icon" model="@("arrow-right")" /></a>
+    </div>
+    <div class="feature-panel" aria-hidden="true">
+        <div class="mini-chat">
+            <div class="mini-msg user">for циклі мен while айырмашылығы қандай?</div>
+            <div class="mini-msg ai"><span class="ai-label"><partial name="_Icon" model="@("sparkle")" />AI жасаған · қателесуі мүмкін</span>for — қайталау саны белгілі болғанда, while — шарт орындалғанша қайталау үшін ыңғайлы.</div>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="cta">
+        <div><h2>Алғашқы қадамыңды бүгін жаса.</h2><p>Тіркелу тегін. Курсты таңдап, бірінші сабақтан бастаңыз.</p></div>
+        @if (!signedIn) { <a class="btn btn-lg btn-light" asp-controller="Account" asp-action="Register">Тіркелу<partial name="_Icon" model="@("arrow-right")" /></a> }
+        else { <a class="btn btn-lg btn-light" asp-controller="Courses" asp-action="Index">Курстарды қарау<partial name="_Icon" model="@("arrow-right")" /></a> }
+    </div>
+</section>

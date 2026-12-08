@@ -1,20 +1,23 @@
 @model RecommendationsPage
 @{ ViewData["Title"] = "AI ұсыныстары"; }
-<div class="dashboard-heading"><div><span class="eyebrow">AI · ЖЕКЕ ҰСЫНЫС</span><h1>Сізге арналған материалдар</h1><p class="muted">Тек тіркелген курстарыңыздағы жарияланған Qadam сабақтары. Ұсынысты ашу XP бермейді — XP сабақты аяқтағанда беріледі.</p></div></div>
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("target")" />Жеке ұсыныс</span><h1>Сізге арналған материалдар</h1>
+        <p>Тек тіркелген курстарыңыздағы жарияланған Qadam сабақтары. Ұсынысты ашу XP бермейді — XP сабақты аяқтағанда беріледі.</p></div>
+    @if (Model.HasEnrollments && Model.HasConsent && Model.AiAvailable)
+    {
+        <form method="post" asp-action="GenerateRecommendations" class="inline" data-ai-form>
+            <button class="btn" type="submit" data-loading-text="AI таңдап жатыр…"><partial name="_Icon" model="@("sparkle")" />@(Model.Active.Count > 0 ? "Ұсыныстарды жаңарту" : "AI ұсынысын алу")</button>
+        </form>
+    }
+</div>
 <partial name="_AiNotice" model="@((Model.HasConsent, Model.AiAvailable, Model.UnavailableReason, Url.Action("Recommendations")!))" />
 @if (!Model.HasEnrollments)
 {
-    <div class="empty-state"><h2>Әзірге оқу тарихы жоқ</h2><p>Жеке ұсыныс үшін курсқа тіркеліп, бірнеше сабақ оқыңыз. Жеке тарих ойдан құрастырылмайды.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("compass")" /></span><h2>Әзірге оқу тарихы жоқ</h2><p>Жеке ұсыныс үшін курсқа тіркеліп, бірнеше сабақ оқыңыз. Жеке тарих ойдан құрастырылмайды.</p><a class="btn" asp-area="" asp-controller="Courses" asp-action="Index">Курс каталогы</a></div>
 }
 else
 {
-    @if (Model.HasConsent && Model.AiAvailable)
-    {
-        <form method="post" asp-action="GenerateRecommendations" class="inline-form" data-ai-form>
-            <button class="btn" type="submit" data-loading-text="AI таңдап жатыр…"><partial name="_Icon" model="@("sparkle")" />@(Model.Active.Count > 0 ? "Ұсыныстарды жаңарту" : "AI ұсынысын алу")</button>
-            @if (Model.Quota is not null) { <span class="muted-small">Бүгін қалған AI сұраныс: @Model.Quota.RemainingToday. Деректеріңіз өзгермесе, бұрынғы ұсыныс қайта қолданылады.</span> }
-        </form>
-    }
+    @if (Model.HasConsent && Model.AiAvailable && Model.Quota is not null) { <p class="muted-small">Бүгін қалған AI сұраныс: @Model.Quota.RemainingToday. Деректеріңіз өзгермесе, бұрынғы ұсыныс қайта қолданылады.</p> }
     @if (!Model.HasLearningData) { <div class="notice" role="status">Оқу деректері әлі аз (аяқталған сабақ/тест жоқ) — ұсыныстар негізінен курс ретіне сүйенеді.</div> }
     @if (Model.Active.Count > 0)
     {
@@ -30,10 +33,9 @@ else
     }
     @if (Model.WeakTopics.Count > 0)
     {
-        <section class="panel"><h2>Әлсіз тақырыптар</h2><p class="muted-small">Тест және тапсырма нәтижелеріңізден есептелген (AI емес).</p>
-            <div class="table-wrap"><table><thead><tr><th>Тақырып</th><th>Курс</th><th>Орташа тест %</th><th>Қате жауап</th><th>Төмен баға</th></tr></thead><tbody>
-            @foreach (var t in Model.WeakTopics) { <tr><td>@t.Title</td><td>@t.CourseTitle</td><td>@(t.AverageTestPercent?.ToString("0.#") ?? "—")</td><td>@t.WrongAnswers</td><td>@t.LowAssignments</td></tr> }
-            </tbody></table></div>
-        </section>
+        <div class="section-title"><h2><partial name="_Icon" model="@("alert")" />Әлсіз тақырыптар</h2><span class="muted-small">Тест және тапсырма нәтижелеріңізден есептелген (AI емес)</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Тақырып</th><th>Курс</th><th>Орташа тест %</th><th>Қате жауап</th><th>Төмен баға</th></tr></thead><tbody>
+        @foreach (var t in Model.WeakTopics) { <tr><td>@t.Title</td><td>@t.CourseTitle</td><td class="tabular">@(t.AverageTestPercent?.ToString("0.#") ?? "—")</td><td class="tabular">@t.WrongAnswers</td><td class="tabular">@t.LowAssignments</td></tr> }
+        </tbody></table></div>
     }
 }

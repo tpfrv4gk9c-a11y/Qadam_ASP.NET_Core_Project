@@ -1,2 +1,11 @@
-@{ ViewData["Title"] = "Әрекет орындалмады"; }
-<section class="page-hero container"><h1>Әрекет <span>орындалмады.</span></h1><p>Жоғарыдағы хабарламаны оқып, қайталап көріңіз.</p><a class="btn" asp-area="" asp-controller="Home" asp-action="Index">Басты бетке</a></section>
+@{
+    // Хабарлама карточкада көрсетіледі (layout-тағы flash қайталамауы үшін TempData-дан алынады).
+    var message = TempData["Error"] as string;
+    TempData.Remove("Error");
+    var busy = Context.Response.StatusCode == 503;
+    var model = busy
+        ? Qadam.ViewModels.StatePageModel.ForStatus(503) with { Text = message ?? Qadam.ViewModels.StatePageModel.ForStatus(503).Text }
+        : new Qadam.ViewModels.StatePageModel(null, "Әрекет орындалмады", message ?? "Әрекетті орындау мүмкін болмады. Қайталап көріңіз.");
+    ViewData["Title"] = model.Title;
+}
+<partial name="_StatePage" model="model" />

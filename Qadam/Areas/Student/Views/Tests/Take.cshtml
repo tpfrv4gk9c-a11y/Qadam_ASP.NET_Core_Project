@@ -1,27 +1,58 @@
 @model TestTakeViewModel
-@{ ViewData["Title"] = Model.Title; }
-<div class="dashboard-heading"><div><span class="eyebrow">ТЕСТ</span><h1>@Model.Title</h1><p>Өту балы: @Model.PassingPercentage% · Қалған уақыт: <b class="timer" data-expires-at="@Model.ExpiresAt.ToString("o")">—</b> (аяқталу: @Model.ExpiresAt.ToString("HH:mm") UTC)</p></div></div>
+@{
+    ViewData["Title"] = Model.Title;
+    var total = Model.Questions.Count;
+    var points = Model.Questions.Sum(q => q.Points);
+    var minutes = (int)Math.Max(0, Math.Round((Model.ExpiresAt - Model.ServerNow).TotalMinutes));
+}
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("clipboard")" />Тест</span><h1>@Model.Title</h1>
+        <p>@total сұрақ · @points ұпай · өту шегі @Model.PassingPercentage% · аяқталу уақыты @Model.ExpiresAt.ToString("HH:mm") UTC</p></div>
+</div>
 @if (Model.IsExpired)
 {
-    <div class="notice error">Тест уақыты аяқталды. Жауаптар қабылданбайды. Курс бетінен тестті қайта бастай аласыз.</div>
-    <a class="btn" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.CourseId">Курс бетіне оралу</a>
+    <div class="empty-state"><span class="icon-chip danger"><partial name="_Icon" model="@("clock")" /></span><h2>Тест уақыты аяқталды</h2><p>Жауаптар қабылданбайды. Курс бетінен тестті қайта бастай аласыз.</p>
+        <a class="btn" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@Model.CourseId">Курс бетіне оралу</a></div>
 }
 else
 {
-    <form asp-action="Submit" method="post" class="stack" data-single-submit>
-        <input type="hidden" name="attemptId" value="@Model.AttemptId" />
-        @for (var i = 0; i < Model.Questions.Count; i++)
-        {
-            var q = Model.Questions[i];
-            <fieldset class="panel">
-                <legend><b>@(i + 1). @q.Text</b> <small class="muted">(@q.Points ұпай · @q.Type.ToDisplay())</small></legend>
-                @foreach (var o in q.Options)
-                {
-                    <label class="answer-option"><input type="radio" name="answers[@q.Id]" value="@o.Id" /> <span>@o.Text</span></label>
-                }
-            </fieldset>
-        }
-        <p class="muted">Жауап берілмеген сұрақ қате деп есептеледі. Нәтиже серверде есептеледі.</p>
-        <button class="btn" type="submit">Тестті тапсыру</button>
-    </form>
+    <div class="test-layout">
+        <form asp-action="Submit" method="post" class="test-questions" id="test-form" data-test-form data-single-submit
+              data-confirm="Тестті тапсырасыз ба? Тапсырғаннан кейін жауаптарды өзгерту мүмкін емес. Жауап берілмеген сұрақ қате деп есептеледі." data-confirm-label="Тапсыру">
+            <input type="hidden" name="attemptId" value="@Model.AttemptId" />
+            @for (var i = 0; i < total; i++)
+            {
+                var q = Model.Questions[i];
+                <fieldset class="panel question-card" id="q-@q.Id" data-question>
+                    <legend class="visually-hidden">@(i + 1)-сұрақ</legend>
+                    <div class="question-head"><span class="q-num">@(i + 1)</span><div><p class="question-text">@q.Text</p><span class="muted-small">@q.Points ұпай · @q.Type.ToDisplay()</span></div></div>
+                    <div class="answer-list">
+                    @foreach (var o in q.Options)
+                    {
+                        <label class="answer-option"><input type="radio" name="answers[@q.Id]" value="@o.Id" /><span>@o.Text</span></label>
+                    }
+                    </div>
+                </fieldset>
+            }
+            <div class="test-submit">
+                <p class="muted-small">Жауап берілмеген сұрақ қате деп есептеледі. Нәтиже серверде есептеледі.</p>
+                <button class="btn btn-lg" type="submit"><partial name="_Icon" model="@("send")" />Тестті тапсыру</button>
+            </div>
+        </form>
+        <aside class="test-aside" aria-label="Тест барысы">
+            <div class="panel timer-box" data-timer-box>
+                <span class="muted-small"><partial name="_Icon" model="@("clock")" /> Қалған уақыт</span>
+                <b class="timer" data-expires-at="@DateTime.SpecifyKind(Model.ExpiresAt, DateTimeKind.Utc).ToString("o")" data-server-now="@DateTime.SpecifyKind(Model.ServerNow, DateTimeKind.Utc).ToString("o")" role="timer" aria-live="off">@minutes:00</b>
+                <p class="notice error mb-0" data-timer-expired hidden role="alert">Уақыт аяқталды. Тапсырыңыз — сервер кешіккен жауаптарды қабылдамауы мүмкін.</p>
+            </div>
+            <div class="panel">
+                <div class="progress-label"><span>Жауап берілді</span><b><span data-answered-count>0</span> / @total</b></div>
+                <div class="progress" aria-hidden="true"><i data-answered-bar style="width:0%"></i></div>
+                <nav class="question-nav" aria-label="Сұрақтарға өту">
+                    @for (var i = 0; i < total; i++) { <a href="#q-@Model.Questions[i].Id" data-qnav="q-@Model.Questions[i].Id" aria-label="@(i + 1)-сұрақ">@(i + 1)</a> }
+                </nav>
+                <button class="btn btn-block" type="submit" form="test-form">Тестті тапсыру</button>
+            </div>
+        </aside>
+    </div>
 }

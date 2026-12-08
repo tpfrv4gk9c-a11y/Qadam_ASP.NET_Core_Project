@@ -1,68 +1,145 @@
 <!DOCTYPE html>
 <html lang="kk">
 <head>
-    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] — Qadam</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
-    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <partial name="_HeadAssets" />
 </head>
+@{
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string? Current(string area, string controller, string? action = null) =>
+        string.Equals(currentArea ?? "", area, StringComparison.OrdinalIgnoreCase) && string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+    var homeArea = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
+    var roleLabel = homeArea switch { "Admin" => "Әкімші", "Teacher" => "Оқытушы", _ => "Студент" };
+    var email = User.Identity?.Name ?? "";
+    var fullName = User.FindFirst(Qadam.Data.Identity.QadamClaimsPrincipalFactory.FullNameClaim)?.Value;
+    var displayName = string.IsNullOrWhiteSpace(fullName) ? email : fullName;
+    var initials = string.Concat(displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (initials.Length == 0) initials = "Q";
+    var sectionLabel = (currentController ?? "") switch
+    {
+        "Dashboard" => null,
+        "Courses" => currentArea == "Admin" ? "Курстар" : "Курстарым",
+        "Content" => "Курс мазмұны",
+        "Tests" => "Тесттер",
+        "Assignments" => "Тапсырмалар",
+        "Reports" => "Есептер",
+        "Learning" => "Оқу",
+        "Gamification" => homeArea == "Admin" ? "XP ledger" : "Ойындандыру",
+        "Ai" => homeArea == "Admin" ? "AI мониторинг" : "AI көмекші",
+        "Tutor" => "AI Tutor",
+        "Users" => "Пайдаланушылар",
+        _ => null
+    };
+    var title = ViewData["Title"]?.ToString() ?? "";
+    var navLink = (string area, string controller, string action, string icon, string text, string? current) => (area, controller, action, icon, text, current);
+}
 <body>
-<div class="dashboard-shell">
-    <aside class="sidebar">
-        <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
-        @{
-            var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
-            var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-            var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-            string? Current(string area, string controller, string? action = null) =>
-                string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) && string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
-                && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
-            var homeArea = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
-        }
-        <nav aria-label="Басқару тақтасы мәзірі">
-            <a asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index" aria-current="@Current(homeArea, "Dashboard")"><partial name="_Icon" model="@("chart")" />Басқару тақтасы</a>
-            @if (User.IsInRole("Teacher"))
-            {
-                <a asp-area="Teacher" asp-controller="Courses" asp-action="Index" aria-current="@Current("Teacher", "Courses", "Index")"><partial name="_Icon" model="@("book")" />Курстарым</a>
-                <a asp-area="Teacher" asp-controller="Courses" asp-action="Create" aria-current="@Current("Teacher", "Courses", "Create")"><partial name="_Icon" model="@("code")" />Курс құру</a>
-                <a asp-area="Teacher" asp-controller="Reports" asp-action="Index" aria-current="@Current("Teacher", "Reports")"><partial name="_Icon" model="@("history")" />Есептер</a>
+<a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Бүйірлік мәзір">
+        <div class="sidebar-head">
+            <partial name="_Brand" />
+            <button class="icon-btn sidebar-collapse" type="button" data-sidebar-collapse aria-pressed="false" aria-label="Бүйірлік мәзірді жию" title="Мәзірді жию / ашу"><partial name="_Icon" model="@("panel-left")" /></button>
+            <button class="icon-btn sidebar-close" type="button" data-sidebar-close aria-label="Мәзірді жабу"><partial name="_Icon" model="@("close")" /></button>
+        </div>
+        <nav class="sidebar-nav" aria-label="Басқару тақтасы мәзірі">
+            @{
+                var groups = new List<(string Label, List<(string area, string controller, string action, string icon, string text, string? current)> Items)>();
+                if (User.IsInRole("Student"))
+                {
+                    groups.Add(("Оқу", [
+                        navLink("Student", "Dashboard", "Index", "home", "Басқару тақтасы", Current("Student", "Dashboard")),
+                        navLink("", "Courses", "Index", "compass", "Курс каталогы", Current("", "Courses")),
+                        navLink("Student", "Tests", "History", "check", "Тест тарихы", Current("Student", "Tests")),
+                        navLink("Student", "Assignments", "Index", "terminal", "Тапсырмаларым", Current("Student", "Assignments"))]));
+                    groups.Add(("Ойындандыру", [
+                        navLink("Student", "Gamification", "Achievements", "trophy", "Жетістіктер", Current("Student", "Gamification", "Achievements")),
+                        navLink("Student", "Gamification", "History", "bolt", "XP тарихы", Current("Student", "Gamification", "History")),
+                        navLink("Student", "Gamification", "Leaderboard", "users", "Рейтинг", Current("Student", "Gamification", "Leaderboard"))]));
+                    groups.Add(("AI көмекші", [
+                        navLink("Student", "Ai", "Index", "sparkle", "AI көмекші", Current("Student", "Ai", "Index") ?? Current("Student", "Ai", "Analysis")),
+                        navLink("Student", "Ai", "Recommendations", "target", "AI ұсыныстар", Current("Student", "Ai", "Recommendations")),
+                        navLink("Student", "Tutor", "Index", "chat", "AI Tutor", Current("Student", "Tutor")),
+                        navLink("Student", "Ai", "StudyPlan", "plan", "Оқу жоспары", Current("Student", "Ai", "StudyPlan"))]));
+                }
+                if (User.IsInRole("Teacher"))
+                {
+                    groups.Add(("Оқыту", [
+                        navLink("Teacher", "Dashboard", "Index", "home", "Басқару тақтасы", Current("Teacher", "Dashboard")),
+                        navLink("Teacher", "Courses", "Index", "book", "Курстарым", Current("Teacher", "Courses", "Index") ?? Current("Teacher", "Content") ?? Current("Teacher", "Tests") ?? Current("Teacher", "Assignments") ?? Current("Teacher", "Courses", "Edit") ?? Current("Teacher", "Courses", "Students")),
+                        navLink("Teacher", "Courses", "Create", "plus", "Курс құру", Current("Teacher", "Courses", "Create"))]));
+                    groups.Add(("Аналитика", [
+                        navLink("Teacher", "Reports", "Index", "bar-chart", "Есептер", Current("Teacher", "Reports"))]));
+                }
+                if (User.IsInRole("Admin"))
+                {
+                    groups.Add(("Әкімшілік", [
+                        navLink("Admin", "Dashboard", "Index", "home", "Басқару тақтасы", Current("Admin", "Dashboard")),
+                        navLink("Admin", "Users", "Index", "users", "Пайдаланушылар", Current("Admin", "Users")),
+                        navLink("Admin", "Courses", "Index", "book", "Курстар модерациясы", Current("Admin", "Courses"))]));
+                    groups.Add(("Жүйе", [
+                        navLink("Admin", "Gamification", "Index", "shield", "XP ledger", Current("Admin", "Gamification")),
+                        navLink("Admin", "Ai", "Index", "sparkle", "AI мониторинг", Current("Admin", "Ai"))]));
+                }
             }
-            @if (User.IsInRole("Student"))
+            @foreach (var group in groups)
             {
-                <a asp-area="" asp-controller="Courses" asp-action="Index"><partial name="_Icon" model="@("compass")" />Курс каталогы</a>
-                <a asp-area="Student" asp-controller="Tests" asp-action="History" aria-current="@Current("Student", "Tests", "History")"><partial name="_Icon" model="@("check")" />Тест тарихы</a>
-                <a asp-area="Student" asp-controller="Assignments" asp-action="Index" aria-current="@Current("Student", "Assignments")"><partial name="_Icon" model="@("terminal")" />Тапсырмаларым</a>
-                <a asp-area="Student" asp-controller="Gamification" asp-action="Achievements" aria-current="@Current("Student", "Gamification", "Achievements")"><partial name="_Icon" model="@("trophy")" />Жетістіктер</a>
-                <a asp-area="Student" asp-controller="Gamification" asp-action="History" aria-current="@Current("Student", "Gamification", "History")"><partial name="_Icon" model="@("bolt")" />XP тарихы</a>
-                <a asp-area="Student" asp-controller="Gamification" asp-action="Leaderboard" aria-current="@Current("Student", "Gamification", "Leaderboard")"><partial name="_Icon" model="@("users")" />Рейтинг</a>
-                <a asp-area="Student" asp-controller="Ai" asp-action="Recommendations" aria-current="@Current("Student", "Ai", "Recommendations")"><partial name="_Icon" model="@("sparkle")" />AI ұсыныстар</a>
-                <a asp-area="Student" asp-controller="Tutor" asp-action="Index" aria-current="@Current("Student", "Tutor")"><partial name="_Icon" model="@("chat")" />AI Tutor</a>
-                <a asp-area="Student" asp-controller="Ai" asp-action="StudyPlan" aria-current="@Current("Student", "Ai", "StudyPlan")"><partial name="_Icon" model="@("plan")" />Оқу жоспары</a>
+                <div class="nav-group">
+                    <span class="nav-label">@group.Label</span>
+                    @foreach (var item in group.Items)
+                    {
+                        <a asp-area="@item.area" asp-controller="@item.controller" asp-action="@item.action" aria-current="@item.current" data-tip="@item.text"><partial name="_Icon" model="item.icon" /><span class="nav-text">@item.text</span></a>
+                    }
+                </div>
             }
-            @if (User.IsInRole("Admin"))
-            {
-                <a asp-area="Admin" asp-controller="Users" asp-action="Index" aria-current="@Current("Admin", "Users")"><partial name="_Icon" model="@("users")" />Пайдаланушылар</a>
-                <a asp-area="Admin" asp-controller="Courses" asp-action="Index" aria-current="@Current("Admin", "Courses")"><partial name="_Icon" model="@("book")" />Курстар</a>
-                <a asp-area="Admin" asp-controller="Gamification" asp-action="Index" aria-current="@Current("Admin", "Gamification")"><partial name="_Icon" model="@("shield")" />XP ledger</a>
-                <a asp-area="Admin" asp-controller="Ai" asp-action="Index" aria-current="@Current("Admin", "Ai")"><partial name="_Icon" model="@("sparkle")" />AI мониторинг</a>
-            }
-            <a asp-area="" asp-controller="Profile" asp-action="Index"><partial name="_Icon" model="@("star")" />Профиль</a>
         </nav>
+        <div class="sidebar-foot">
+            <a asp-area="" asp-controller="Profile" asp-action="Index" class="sidebar-user" aria-current="@Current("", "Profile")" title="Профиль">
+                <span class="avatar" aria-hidden="true">@initials</span>
+                <div><b>@displayName</b><span>@roleLabel</span></div>
+            </a>
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit" title="Шығу"><partial name="_Icon" model="@("logout")" /><span class="nav-text">Шығу</span></button></form>
+        </div>
     </aside>
-    <section class="dashboard-main">
-        <header class="dashboard-top"><button class="icon-btn" id="themeToggle" type="button" aria-label="Ашық/қараңғы режимді ауыстыру">☼</button><span>@User.Identity?.Name</span><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-small btn-ghost" type="submit">Шығу</button></form></header>
-        <main class="dashboard-content">
-            @if (TempData["Success"] is string success) { <div class="notice success" role="status">@success</div> }
-            @if (TempData["Error"] is string error) { <div class="notice error" role="alert">@error</div> }
+    <div class="sidebar-overlay" data-sidebar-close aria-hidden="true"></div>
+    <div class="app-main">
+        <header class="app-topbar">
+            <button class="icon-btn menu-btn" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Мәзірді ашу"><partial name="_Icon" model="@("menu")" /></button>
+            <nav class="breadcrumb" aria-label="Навигация жолы">
+                <ol>
+                    <li><a asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index">@roleLabel</a></li>
+                    @if (sectionLabel is not null && !string.Equals(sectionLabel, title, StringComparison.Ordinal)) { <li>@sectionLabel</li> }
+                    @if (!string.IsNullOrEmpty(title)) { <li aria-current="page">@title</li> }
+                </ol>
+            </nav>
+            <div class="topbar-actions">
+                <partial name="_ThemeToggle" />
+                <details class="dropdown">
+                    <summary class="profile-trigger" aria-label="Профиль мәзірі" aria-expanded="false" aria-haspopup="menu">
+                        <span class="avatar" aria-hidden="true">@initials</span><span class="who">@displayName</span><partial name="_Icon" model="@("chevron-down")" />
+                    </summary>
+                    <div class="dropdown-menu" role="menu">
+                        <div class="menu-head"><b>@displayName</b><span>@email · @roleLabel</span></div>
+                        <a role="menuitem" asp-area="" asp-controller="Profile" asp-action="Index"><partial name="_Icon" model="@("user")" />Профиль</a>
+                        <a role="menuitem" asp-area="" asp-controller="Profile" asp-action="ChangePassword"><partial name="_Icon" model="@("key")" />Құпиясөзді өзгерту</a>
+                        <a role="menuitem" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Icon" model="@("globe")" />Басты бет</a>
+                        <hr />
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button role="menuitem" class="danger" type="submit"><partial name="_Icon" model="@("logout")" />Шығу</button></form>
+                    </div>
+                </details>
+            </div>
+        </header>
+        <main id="main" class="dashboard-content" tabindex="-1">
+            <partial name="_Flash" />
             @RenderBody()
         </main>
         @if (User.IsInRole("Student")) { @await Component.InvokeAsync("GamificationToasts") }
-    </section>
+    </div>
 </div>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/ai.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
-</body></html>
+</body>
+</html>

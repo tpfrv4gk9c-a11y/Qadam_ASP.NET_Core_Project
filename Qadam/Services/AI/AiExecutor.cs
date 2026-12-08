@@ -109,13 +109,21 @@ public sealed class AiConsentService(ApplicationDbContext db, IOptions<AiOptions
 }
 
 /// <summary>Барлық AI функцияларына ортақ алғышарттар: келісім және қолжетімділік. Provider-ге дейін тексеріледі.</summary>
+/// <summary>Студентке көрсетілетін AI мәтіндері (бір жерде).</summary>
+public static class AiMessages
+{
+    public const string Unavailable = "Кешірім өтінеміз, жасанды интеллект (AI) қазір жұмыс істеп тұрған жоқ.";
+    public const string UnavailableDetails = "AI қызметі уақытша қолжетімсіз. Платформаның қалған мүмкіндіктерін пайдалана аласыз.";
+}
+
 public static class AiGuards
 {
     public static async Task EnsureReadyAsync(this IAiConsentService consent, AiAvailability availability, string userId, CancellationToken cancellationToken)
     {
+        // Студентке техникалық себеп (API кілті, endpoint) көрсетілмейді — тек Admin AI мониторингінде.
+        if (!availability.IsAvailable)
+            throw BusinessRule.Violation(AiMessages.Unavailable);
         if (!await consent.HasConsentAsync(userId, cancellationToken))
             throw BusinessRule.Violation("AI функциясын пайдалану үшін алдымен AI деректерді өңдеу туралы ескертуді оқып, келісім беріңіз.");
-        if (!availability.IsAvailable)
-            throw BusinessRule.Violation("AI функциясы қазір конфигурацияланбаған. " + availability.UnavailableReason);
     }
 }

@@ -1,3 +1,29 @@
 @inject Microsoft.Extensions.Options.IOptions<Qadam.Options.GamificationOptions> GamificationSettings
 @{ ViewData["Title"] = "Ойындандыру"; var g = GamificationSettings.Value; }
-<section class="page-hero container"><div class="eyebrow">XP · LEVEL · ЖЕТІСТІКТЕР</div><h1>Оқу әрекеті — <span>нақты XP.</span></h1><p>XP тек серверде, нақты оқу әрекетінен бір рет беріледі: материалды аяқтау +@g.ResourceCompletedXp, тесттен алғаш өту +@g.TestFirstPassXp, тапсырма ≥ @g.AssignmentPassThresholdPercent% +@g.AssignmentPassedXp, курсты аяқтау +@g.CourseCompletedXp. Әр @g.XpPerLevel XP — жаңа деңгей. Жетістіктер, күнделікті streak және өз еркіңізбен қосылатын рейтинг.</p><a class="btn" asp-area="Student" asp-controller="Gamification" asp-action="Achievements">Жетістіктерім</a> <a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">Курстарға өту</a></section>
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow">XP · Деңгей · Жетістіктер</span>
+        <h1>Оқу әрекеті — нақты XP</h1>
+        <p>XP тек серверде, нақты оқу әрекетінен бір рет беріледі. Әр @g.XpPerLevel XP — жаңа деңгей. Жетістіктер, күнделікті қатар (streak) және өз еркіңізбен қосылатын рейтинг.</p>
+        <div class="actions">
+            @if (User.IsInRole("Student")) { <a class="btn" asp-area="Student" asp-controller="Gamification" asp-action="Achievements"><partial name="_Icon" model="@("trophy")" />Жетістіктерім</a> }
+            else if (User.Identity?.IsAuthenticated != true) { <a class="btn" asp-controller="Account" asp-action="Register">Тіркелу</a> }
+            <a class="btn btn-ghost" asp-controller="Courses" asp-action="Index">Курстарға өту</a>
+        </div>
+    </div>
+</section>
+<section class="container section-tight">
+    <div class="xp-rules">
+        <div class="feature-card"><span class="icon-chip"><partial name="_Icon" model="@("book-open")" /></span><b class="xp-plus">+@g.ResourceCompletedXp XP</b><h3>Материалды аяқтау</h3><p>Әр жарияланған сабақ үшін бір рет.</p></div>
+        <div class="feature-card"><span class="icon-chip info"><partial name="_Icon" model="@("clipboard")" /></span><b class="xp-plus">+@g.TestFirstPassXp XP</b><h3>Тесттен алғаш өту</h3><p>Әр тест үшін бір рет — қайта тапсыру XP бермейді.</p></div>
+        <div class="feature-card"><span class="icon-chip warning"><partial name="_Icon" model="@("terminal")" /></span><b class="xp-plus">+@g.AssignmentPassedXp XP</b><h3>Тапсырма ≥ @g.AssignmentPassThresholdPercent%</h3><p>Оқытушы бағалағаннан кейін бір рет.</p></div>
+        <div class="feature-card"><span class="icon-chip success"><partial name="_Icon" model="@("graduation")" /></span><b class="xp-plus">+@g.CourseCompletedXp XP</b><h3>Курсты аяқтау</h3><p>Барлық міндетті материал аяқталғанда.</p></div>
+    </div>
+    <div class="section-heading"><div><span class="eyebrow">Жетістіктер</span><h2>@AchievementCatalog.All.Count жетістік</h2></div></div>
+    <div class="achievement-grid">
+        @foreach (var a in AchievementCatalog.All.OrderBy(x => x.SortOrder))
+        {
+            <article class="achievement-card preview"><div class="achievement-icon"><partial name="_Icon" model="a.IconKey" /></div><div><h3>@a.Name</h3><p>@a.Description</p></div></article>
+        }
+    </div>
+</section>

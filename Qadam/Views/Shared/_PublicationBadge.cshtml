@@ -1,0 +1,3 @@
+@model PublicationStatus
+@{ var tone = Model switch { PublicationStatus.Published => "ok", PublicationStatus.Archived => "alt", _ => "warn" }; }
+<span class="status-badge @tone dot">@Model.ToDisplay()</span>

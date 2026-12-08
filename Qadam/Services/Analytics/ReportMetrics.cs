@@ -4,7 +4,7 @@ using System.Text;
 namespace Qadam.Services.Analytics;
 
 /// <summary>
-/// Есеп метрикаларының бірден-бір формулалары (docs/analytics.md). Бөлгіш 0 болса — null ("дерек жоқ"), 0% емес.
+/// Есеп метрикаларының бірден-бір формулалары. Бөлгіш 0 болса — null ("дерек жоқ"), 0% емес.
 /// <list type="bullet">
 /// <item>PassRate = өткен аяқталған attempt / барлық аяқталған attempt × 100.</item>
 /// <item>CourseCompletionRate = CourseCompletion жазбасы бар тіркелулер / барлық тіркелулер × 100.</item>

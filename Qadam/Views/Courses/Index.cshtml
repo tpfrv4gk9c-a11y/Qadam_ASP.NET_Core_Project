@@ -1,9 +1,19 @@
 @model CatalogViewModel
-@{ ViewData["Title"] = "Курс каталогы"; var q = Model.Query; }
-<section class="page-hero container"><div class="eyebrow">НАҚТЫ ОҚУ КОНТЕНТІ</div><h1>Курс <span>каталогы.</span></h1><p>Тек жарияланған курстар көрсетіледі. Табылғаны: @Model.TotalCount.</p></section>
+@{
+    ViewData["Title"] = "Курс каталогы";
+    var q = Model.Query;
+    var filtered = !string.IsNullOrWhiteSpace(q.Search) || q.CategoryId is not null || q.Difficulty is not null;
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow">Каталог</span>
+        <h1>Курс каталогы</h1>
+        <p>Тек жарияланған курстар көрсетіледі. Табылғаны: <b>@Model.TotalCount</b>.</p>
+    </div>
+</section>
 <section class="container">
-    <form class="filter-bar" method="get" asp-action="Index" role="search">
-        <input name="Search" value="@q.Search" maxlength="100" placeholder="Курс іздеу" aria-label="Курс іздеу" />
+    <form class="filter-bar" method="get" asp-action="Index" role="search" aria-label="Курстарды сүзу">
+        <div class="search-input"><partial name="_Icon" model="@("search")" /><input name="Search" value="@q.Search" maxlength="100" placeholder="Курс іздеу" aria-label="Курс іздеу" type="search" /></div>
         <select name="CategoryId" aria-label="Санат">
             <option value="">Барлық санат</option>
             @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(q.CategoryId == c.Id)">@c.Name</option> }
@@ -18,38 +28,26 @@
             <option value="title" selected="@(q.Sort == "title")">Атауы бойынша</option>
             <option value="oldest" selected="@(q.Sort == "oldest")">Ескілері</option>
         </select>
-        <button class="btn" type="submit">Сүзу</button>
+        <button class="btn" type="submit"><partial name="_Icon" model="@("filter")" />Сүзу</button>
     </form>
+    @if (filtered) { <p class="muted-small">Сүзгі қолданылды · <a class="text-link inline" asp-action="Index">Тазалау</a></p> }
     @if (Model.Items.Count == 0)
     {
-        <div class="empty-state"><h2>Курс табылмады</h2><p>Сүзгіні өзгертіп көріңіз.</p><a class="btn btn-ghost" asp-action="Index">Сүзгіні тазалау</a></div>
+        <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("search")" /></span><h2>Курс табылмады</h2><p>Сүзгіні өзгертіп көріңіз.</p><a class="btn btn-ghost" asp-action="Index">Сүзгіні тазалау</a></div>
     }
     else
     {
-        <div class="course-grid">
-            @foreach (var item in Model.Items)
-            {
-                var c = item.Course;
-                <article class="course-card">
-                    <div class="course-top purple-bg"><span>@c.Title[..Math.Min(2, c.Title.Length)]</span><small>@c.Difficulty.ToDisplay()</small></div>
-                    <div class="course-body">
-                        <span class="tag">@item.CategoryName</span>
-                        <h3>@c.Title</h3>
-                        <p>@c.ShortDescription</p>
-                        <div class="course-meta"><span>@item.Topics тақырып</span><span>@item.Lessons сабақ</span><span>@item.Tests тест</span><span>@item.Students студент</span></div>
-                        <a class="text-link" asp-action="Details" asp-route-slug="@c.Slug">Толығырақ →</a>
-                    </div>
-                </article>
-            }
-        </div>
+        <div class="course-grid">@foreach (var item in Model.Items) { <partial name="_CourseCard" model="item" /> }</div>
     }
     @if (Model.TotalPages > 1)
     {
         <nav class="pagination" aria-label="Беттер">
+            @if (q.Page > 1) { <a asp-action="Index" asp-route-Page="@(q.Page - 1)" asp-route-Search="@q.Search" asp-route-CategoryId="@q.CategoryId" asp-route-Difficulty="@q.Difficulty" asp-route-Sort="@q.Sort" aria-label="Алдыңғы бет"><partial name="_Icon" model="@("chevron-left")" /></a> }
             @for (var p = 1; p <= Model.TotalPages; p++)
             {
                 <a class="@(p == q.Page ? "active" : "")" aria-current="@(p == q.Page ? "page" : null)" asp-action="Index" asp-route-Page="@p" asp-route-Search="@q.Search" asp-route-CategoryId="@q.CategoryId" asp-route-Difficulty="@q.Difficulty" asp-route-Sort="@q.Sort">@p</a>
             }
+            @if (q.Page < Model.TotalPages) { <a asp-action="Index" asp-route-Page="@(q.Page + 1)" asp-route-Search="@q.Search" asp-route-CategoryId="@q.CategoryId" asp-route-Difficulty="@q.Difficulty" asp-route-Sort="@q.Sort" aria-label="Келесі бет"><partial name="_Icon" model="@("chevron-right")" /></a> }
         </nav>
     }
 </section>

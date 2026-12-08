@@ -9,15 +9,15 @@
         <div class="metric"><b>@ReportMetrics.Format(t.PassRate)</b><span>Тесттен өту деңгейі</span><small>@t.Attempts әрекет · орташа балл @ReportMetrics.Format(t.AverageScore)</small></div>
         <div class="metric"><b>@t.PendingSubmissions</b><span>Тексерілмеген жұмыс</span><small>Кезеңдегі курс XP: @t.CourseXp</small></div>
     </div>
-    <partial name="_Chart" model="r.Trend" />
-    <h2>Курстар бойынша</h2>
+    <section class="panel"><partial name="_Chart" model="r.Trend" /></section>
+    <div class="section-title"><h2>Курстар бойынша</h2></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Курс</th><th>Тіркелген</th><th>Белсенді</th><th>Орт. прогресс</th><th>Аяқтау</th><th>Тест әрекеті</th><th>Өту</th><th>Орт. балл</th><th>Тексерілмеген</th><th>Курс XP</th></tr></thead>
         <tbody>
         @foreach (var c in r.Courses)
         {
             <tr>
-                <td><a class="text-link inline" asp-action="Progress" asp-route-CourseId="@c.CourseId">@c.Title</a> <span class="status-badge">@c.Status.ToDisplay()</span></td>
+                <td><a class="text-link inline" asp-action="Progress" asp-route-CourseId="@c.CourseId">@c.Title</a> <partial name="_PublicationBadge" model="c.Status" /></td>
                 <td>@c.Enrolled</td><td>@c.ActiveStudents</td><td>@ReportMetrics.Format(c.AverageProgress)</td><td>@ReportMetrics.Format(c.CompletionRate)</td>
                 <td>@c.Attempts</td><td>@ReportMetrics.Format(c.PassRate)</td><td>@ReportMetrics.Format(c.AverageScore)</td><td>@c.PendingSubmissions</td><td>@c.CourseXp</td>
             </tr>

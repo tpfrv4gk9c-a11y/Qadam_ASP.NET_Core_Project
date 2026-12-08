@@ -1,13 +1,15 @@
 @model ResourceInputModel
 @{ ViewData["Title"] = "Материалды өзгерту"; }
-<div class="dashboard-heading"><h1>Материалды өзгерту</h1><a class="btn btn-ghost" asp-action="Manage" asp-route-courseId="@ViewBag.CourseId">← Контент</a></div>
-<form asp-action="EditResource" method="post" class="form-panel">
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("edit")" />Материал</span><h1>Материалды өзгерту</h1></div><a class="btn btn-ghost" asp-action="Manage" asp-route-courseId="@ViewBag.CourseId"><partial name="_Icon" model="@("arrow-left")" />Мазмұнға</a></div>
+<form asp-action="EditResource" method="post" class="form-panel wide" data-single-submit>
     <input asp-for="Id" type="hidden" /><input asp-for="TopicId" type="hidden" />
-    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-    <label asp-for="Title"></label><input asp-for="Title" maxlength="180" /><span asp-validation-for="Title" class="field-validation-error"></span>
-    <label asp-for="Type"></label><select asp-for="Type">@foreach (var t in Enum.GetValues<ResourceType>()) { <option value="@t" selected="@(Model.Type == t)">@t.ToDisplay()</option> }</select><span asp-validation-for="Type" class="field-validation-error"></span>
-    <label asp-for="Content"></label><textarea asp-for="Content" rows="18" maxlength="24000" class="code-input"></textarea><span asp-validation-for="Content" class="field-validation-error"></span>
-    <label asp-for="ExternalUrl"></label><input asp-for="ExternalUrl" type="url" maxlength="2048" /><span asp-validation-for="ExternalUrl" class="field-validation-error"></span>
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <div class="form-grid">
+        <div class="field"><label asp-for="Title"></label><input asp-for="Title" maxlength="180" /><span asp-validation-for="Title" class="field-validation-error"></span></div>
+        <div class="field"><label asp-for="Type"></label><select asp-for="Type">@foreach (var t in Enum.GetValues<ResourceType>()) { <option value="@t" selected="@(Model.Type == t)">@t.ToDisplay()</option> }</select><span asp-validation-for="Type" class="field-validation-error"></span></div>
+    </div>
+    <div class="field"><label asp-for="Content"></label><textarea asp-for="Content" rows="18" maxlength="24000" class="code-input"></textarea><span class="field-hint">Пішімдеу: <code>## тақырып</code>, <code>- тізім</code>, <code>```python … ```</code> код блогы, <code>**қалың**</code>.</span><span asp-validation-for="Content" class="field-validation-error"></span></div>
+    <div class="field"><label asp-for="ExternalUrl"></label><input asp-for="ExternalUrl" type="url" maxlength="2048" placeholder="https://..." /><span asp-validation-for="ExternalUrl" class="field-validation-error"></span></div>
     <label class="check"><input asp-for="IsRequired" /><span>Міндетті (прогреске есептеледі)</span></label>
-    <button class="btn" type="submit">Сақтау</button>
+    <div class="actions"><button class="btn" type="submit">Сақтау</button><a class="btn btn-ghost" asp-action="Manage" asp-route-courseId="@ViewBag.CourseId">Болдырмау</a></div>
 </form>

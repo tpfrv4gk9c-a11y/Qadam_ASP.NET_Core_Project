@@ -1,2 +1,5 @@
-@{ ViewData["Title"] = "Қате"; }
-<section class="page-hero container"><h1>Күтпеген <span>қате.</span></h1><p>Сұраныс орындалмады. Қайта көріңіз немесе басты бетке оралыңыз.</p><a class="btn" asp-action="Index">Басты бетке</a></section>
+@{
+    var model = Qadam.ViewModels.StatePageModel.ForStatus(500);
+    ViewData["Title"] = model.Title;
+}
+<partial name="_StatePage" model="model" />

@@ -1,38 +1,31 @@
 @model AchievementsViewModel
 @{ ViewData["Title"] = "Жетістіктер"; }
-<div class="dashboard-heading"><div><span class="eyebrow">GAMIFICATION</span><h1>Жетістіктер</h1></div><a class="btn btn-ghost" asp-action="Leaderboard">Рейтинг</a></div>
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("trophy")" />Ойындандыру</span><h1>Жетістіктер</h1><p>Жетістіктер нақты оқу деректерінен автоматты есептеледі және әрқайсысы бір рет беріледі.</p></div>
+    <a class="btn btn-ghost" asp-action="Leaderboard"><partial name="_Icon" model="@("users")" />Рейтинг</a>
+</div>
 <partial name="_LevelCard" model="Model.Level" />
 <div class="metric-grid">
-    <div class="metric"><b>@Model.Statuses.Count</b><span>Барлық жетістік</span></div>
-    <div class="metric"><b>@Model.Unlocked</b><span>Ашылған</span></div>
-    <div class="metric"><b>@Model.Locked</b><span>Әлі жабық</span></div>
+    <div class="metric"><span>Барлық жетістік</span><b>@Model.Statuses.Count</b></div>
+    <div class="metric"><span>Ашылған</span><b>@Model.Unlocked</b></div>
+    <div class="metric"><span>Әлі жабық</span><b>@Model.Locked</b></div>
     <div class="metric">
-        @if (Model.Next is { } next)
-        {
-            <b>@next.ProgressPercent%</b><span>Келесі: @next.Definition.Name</span>
-        }
-        else
-        {
-            <b>@Model.Statuses.Count/@Model.Statuses.Count</b><span>Барлығы ашылды</span>
-        }
+        @if (Model.Next is { } next) { <span>Келесі: @next.Definition.Name</span><b>@next.ProgressPercent%</b> }
+        else { <span>Барлығы ашылды</span><b>@Model.Statuses.Count/@Model.Statuses.Count</b> }
     </div>
 </div>
 @if (Model.RecentlyUnlocked.Count > 0)
 {
     <div class="section-title"><h2>Жақында ашылғандар</h2></div>
-    <div class="achievement-grid">
-        @foreach (var s in Model.RecentlyUnlocked) { <partial name="_AchievementCard" model="s" /> }
-    </div>
+    <div class="achievement-grid">@foreach (var s in Model.RecentlyUnlocked) { <partial name="_AchievementCard" model="s" /> }</div>
 }
 else
 {
-    <div class="empty-state"><p>Әзірге ашылған жетістік жоқ. Бірінші сабақты аяқтаңыз — «Алғашқы қадам» жетістігі ашылады.</p><a class="btn" asp-area="Student" asp-controller="Dashboard" asp-action="Index">Оқуды жалғастыру</a></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("footsteps")" /></span><h3>Әзірге ашылған жетістік жоқ</h3><p>Бірінші сабақты аяқтаңыз — «Алғашқы қадам» жетістігі ашылады.</p><a class="btn" asp-area="Student" asp-controller="Dashboard" asp-action="Index">Оқуды жалғастыру</a></div>
 }
 @foreach (var group in Model.ByCategory)
 {
-    <div class="section-title"><h2>@group.Key</h2><span class="muted-small">@group.Count(x => x.Unlocked) / @group.Count()</span></div>
-    <div class="achievement-grid">
-        @foreach (var s in group) { <partial name="_AchievementCard" model="s" /> }
-    </div>
+    <div class="section-title"><h2>@group.Key</h2><span class="status-badge alt">@group.Count(x => x.Unlocked) / @group.Count()</span></div>
+    <div class="achievement-grid">@foreach (var s in group) { <partial name="_AchievementCard" model="s" /> }</div>
 }
-<p class="muted-small">Жетістіктер нақты оқу деректерінен автоматты есептеледі және әрқайсысы бір рет қана беріледі. Жетістік қосымша XP бермейді.</p>
+<p class="muted-small">Жетістік қосымша XP бермейді — XP тек оқу әрекеттері үшін беріледі.</p>

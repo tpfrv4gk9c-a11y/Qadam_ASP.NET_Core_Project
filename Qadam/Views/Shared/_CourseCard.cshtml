@@ -1,0 +1,20 @@
+@model Qadam.ViewModels.Courses.CatalogItemViewModel
+@{ var c = Model.Course; var v = CourseVisual.For(c.Title, c.Slug); }
+<article class="course-card lang-@v.Key">
+    <div class="course-top">
+        <span class="course-mark lang-@v.Key" aria-hidden="true">@v.Mark</span>
+        <span class="status-badge alt">@c.Difficulty.ToDisplay()</span>
+    </div>
+    <div class="course-body">
+        <span class="tag">@Model.CategoryName</span>
+        <h3>@c.Title</h3>
+        <p>@c.ShortDescription</p>
+        <div class="course-meta">
+            <span><partial name="_Icon" model="@("layers")" />@Model.Topics тақырып</span>
+            <span><partial name="_Icon" model="@("book-open")" />@Model.Lessons сабақ</span>
+            <span><partial name="_Icon" model="@("clipboard")" />@Model.Tests тест</span>
+            <span><partial name="_Icon" model="@("users")" />@Model.Students студент</span>
+        </div>
+        <div class="course-foot"><span class="muted-small">@Model.TeacherName</span><a class="text-link inline stretched" asp-area="" asp-controller="Courses" asp-action="Details" asp-route-slug="@c.Slug" aria-label="@c.Title — толығырақ">Толығырақ<partial name="_Icon" model="@("arrow-right")" /></a></div>
+    </div>
+</article>

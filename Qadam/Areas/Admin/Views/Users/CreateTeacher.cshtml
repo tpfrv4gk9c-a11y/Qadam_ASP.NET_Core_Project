@@ -1,11 +1,10 @@
 @model CreateTeacherViewModel
-@{ ViewData["Title"] = "Teacher құру"; }
-<div class="dashboard-heading"><h1>Teacher аккаунтын құру</h1><a class="btn btn-ghost" asp-action="Index">← Пайдаланушылар</a></div>
-<form asp-action="CreateTeacher" method="post" class="form-panel">
-    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-    <label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" /><span asp-validation-for="FullName" class="field-validation-error"></span>
-    <label asp-for="Email"></label><input asp-for="Email" autocomplete="off" /><span asp-validation-for="Email" class="field-validation-error"></span>
-    <label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" /><span asp-validation-for="Password" class="field-validation-error"></span>
-    <p class="muted">Құпиясөз: кемінде 8 таңба, бас және кіші латын әрпі, цифр. Оқытушы кіргеннен кейін оны «Профиль → Құпиясөзді өзгерту» арқылы ауыстыруы керек.</p>
-    <button class="btn" type="submit">Teacher құру</button>
+@{ ViewData["Title"] = "Оқытушы құру"; }
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("user-plus")" />Әкімшілік</span><h1>Оқытушы аккаунтын құру</h1><p>Оқытушы кіргеннен кейін құпиясөзді «Профиль → Құпиясөзді өзгерту» арқылы ауыстыруы керек.</p></div><a class="btn btn-ghost" asp-action="Index"><partial name="_Icon" model="@("arrow-left")" />Пайдаланушылар</a></div>
+<form asp-action="CreateTeacher" method="post" class="form-panel" data-single-submit>
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" maxlength="160" /><span asp-validation-for="FullName" class="field-validation-error"></span></div>
+    <div class="field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="off" /><span asp-validation-for="Email" class="field-validation-error"></span></div>
+    <div class="field"><label asp-for="Password"></label><div class="input-group"><input asp-for="Password" autocomplete="new-password" /><partial name="_PasswordToggle" model="@("Password")" /></div><span class="field-hint">Кемінде 8 таңба, бас және кіші латын әрпі, цифр.</span><span asp-validation-for="Password" class="field-validation-error"></span></div>
+    <div class="actions"><button class="btn" type="submit">Оқытушы құру</button><a class="btn btn-ghost" asp-action="Index">Болдырмау</a></div>
 </form>

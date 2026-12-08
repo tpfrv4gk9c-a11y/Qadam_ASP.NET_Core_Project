@@ -1,13 +1,14 @@
 // Qadam Phase 02 — Gamification & Analytics: нақты браузердегі E2E сценарий (Playwright-core + жүйелік Chrome).
-// Қосымшаны оқшауланған (уақытша) базамен іске қосыңыз — docs/testing.md. Credentials тек environment variables арқылы.
+// Қосымшаны оқшауланған (уақытша) базамен іске қосыңыз — README.md, «Тесттер» бөлімі. Credentials тек environment variables арқылы.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
 
 const B = process.env.QADAM_BASE_URL ?? 'http://localhost:5299';
 const ADMIN_EMAIL = process.env.QADAM_E2E_ADMIN_EMAIL, ADMIN_PASSWORD = process.env.QADAM_E2E_ADMIN_PASSWORD;
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) { console.error('QADAM_E2E_ADMIN_EMAIL және QADAM_E2E_ADMIN_PASSWORD орнатыңыз (Bootstrap admin).'); process.exit(2); }
-const SHOTS = (process.env.QADAM_SHOTS_DIR ?? fileURLToPath(new URL('./shots-phase02/', import.meta.url))).replace(/[/]?$/, '/');
+const SHOTS = (process.env.QADAM_SHOTS_DIR ?? path.join(os.tmpdir(), 'qadam-e2e', 'shots-phase02')).replace(/[/]?$/, '/');
 fs.mkdirSync(SHOTS, { recursive: true });
 const stamp = Date.now().toString().slice(-6);
 const PASS = 'E2eStrong2026A';
@@ -52,7 +53,14 @@ async function register(page, name, email) {
   await page.fill('#Password', PASS); await page.fill('#ConfirmPassword', PASS);
   await Promise.all([page.waitForNavigation(), page.click('button.auth-submit')]);
 }
-const submitIn = async (page, formSel) => Promise.all([page.waitForNavigation(), page.locator(formSel).locator('button[type=submit]').first().click()]);
+// Растау қажет формалар (data-confirm) сайттың өз модаль терезесі арқылы расталады.
+const submitIn = async (page, formSel) => {
+  const form = page.locator(formSel).first();
+  if ((await form.getAttribute('data-confirm')) === null)
+    return Promise.all([page.waitForNavigation(), form.locator('button[type=submit]').first().click()]);
+  await form.locator('button[type=submit]').first().click();
+  return Promise.all([page.waitForNavigation(), page.locator('dialog.modal[open] [data-confirm-ok]').click()]);
+};
 /** Dashboard level card-тағы жалпы XP (сервер есептеген мән). */
 async function totalXp(page) {
   await page.goto(B + '/Student');
@@ -241,7 +249,7 @@ S('XP тарихы: сүзгілер (тесттер, күн) және бетт�
 await student.goto(B + '/Student/Gamification/History');
 await shot(student, '05-xp-history');
 await student.goto(B + '/Student/Gamification/History?type=test');
-check((await student.locator('tbody tr').count()) === 1, 'XP тарихы: тест сүзгісі 1 жазба');
+check((await student.locator('.xp-timeline li').count()) === 1, 'XP тарихы: тест сүзгісі 1 жазба');
 await student.goto(B + '/Student/Gamification/History?from=2099-01-01');
 await expectText(student, 'Бұл сүзгі бойынша XP жазбасы жоқ');
 await student.goto(B + '/Student/Gamification/History?from=bad-date');
@@ -351,7 +359,7 @@ check(student.url().includes('AccessDenied'), 'Student → AccessDenied');
 // ================= Admin =================
 S('Admin: геймификация жиынтығы, ledger тұтастығы, reconciliation idempotent');
 await admin.goto(B + '/Admin');
-await expectText(admin, 'Оқу және геймификация');
+await expectText(admin, 'Оқу және ойындандыру');
 await shot(admin, '16-admin-dashboard', true);
 await admin.goto(B + '/Admin/Gamification');
 await expectText(admin, 'XP ledger тұтастығы');
@@ -366,7 +374,7 @@ await login(mobile, studentEmail, PASS);
 await mobile.evaluate(() => localStorage.setItem('qadam-theme', 'dark'));
 for (const [path, name] of [['/Student', '18-mobile-dark-dashboard'], ['/Student/Gamification/Achievements', '19-mobile-dark-achievements'], ['/Student/Gamification/Leaderboard', '20-mobile-dark-leaderboard'], ['/Student/Gamification/History', null]]) {
   await mobile.goto(B + path);
-  check(await mobile.evaluate(() => document.body.classList.contains('dark')), `dark theme ${path}`);
+  check(await mobile.evaluate(() => document.documentElement.dataset.theme === 'dark'), `dark theme ${path}`);
   const o = await overflow(mobile); log(`   ${path} overflow =`, o);
   check(o <= 2, `mobile overflow ${path} = ${o}px`);
   if (name) await shot(mobile, name);

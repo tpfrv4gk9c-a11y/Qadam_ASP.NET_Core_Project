@@ -75,7 +75,7 @@ public sealed class ProfileController(UserManager<ApplicationUser> users, SignIn
             FullName = posted?.FullName ?? user.FullName,
             Biography = posted is null ? profile?.Biography : posted.Biography,
             Email = user.Email ?? string.Empty,
-            Role = string.Join(", ", roles),
+            Role = string.Join(", ", roles.Select(r => r switch { "Admin" => "Әкімші", "Teacher" => "Оқытушы", "Student" => "Студент", _ => r })),
             CreatedAt = user.CreatedAt,
             Gamification = roles.Contains(Roles.Student) ? await gamification.GetSummaryAsync(user.Id) : null,
             LeaderboardAlias = profile?.LeaderboardAlias

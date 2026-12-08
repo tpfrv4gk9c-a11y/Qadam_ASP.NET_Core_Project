@@ -4,8 +4,11 @@
     var r = Model.Result;
     string ScopeValue(LeaderboardScope s) => s switch { LeaderboardScope.Week => "week", LeaderboardScope.Course => "course", _ => "all" };
 }
-<div class="dashboard-heading"><div><span class="eyebrow">GAMIFICATION</span><h1>Рейтинг</h1></div><a class="btn btn-ghost" asp-action="Achievements">Жетістіктер</a></div>
-<nav class="tabs" aria-label="Рейтинг түрі">
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("users")" />Ойындандыру</span><h1>Рейтинг</h1><p>Тек өз еркімен қосылған студенттердің нақты XP-і. Email ешқашан көрсетілмейді.</p></div>
+    <a class="btn btn-ghost" asp-action="Achievements"><partial name="_Icon" model="@("trophy")" />Жетістіктер</a>
+</div>
+<nav class="segmented" aria-label="Рейтинг түрі">
     <a asp-action="Leaderboard" asp-route-scope="all" aria-current="@(r.Scope == LeaderboardScope.AllTime ? "page" : null)">Барлық уақыт</a>
     <a asp-action="Leaderboard" asp-route-scope="week" aria-current="@(r.Scope == LeaderboardScope.Week ? "page" : null)">Осы апта</a>
     @if (r.Courses.Count > 0) { <a asp-action="Leaderboard" asp-route-scope="course" aria-current="@(r.Scope == LeaderboardScope.Course ? "page" : null)">Курс бойынша</a> }
@@ -20,8 +23,8 @@
 }
 @if (r.Scope == LeaderboardScope.Week && r.WeekStartUtc is { } ws) { <p class="muted-small">Апта дүйсенбіден басталады (@ws.ToString("dd.MM.yyyy HH:mm") UTC бастап).</p> }
 
-<section class="panel">
-    <form method="post" asp-action="LeaderboardPreference" class="inline-form">
+<section class="panel optin-panel">
+    <form method="post" asp-action="LeaderboardPreference" class="inline-form mb-0">
         @if (r.CurrentUserOptedIn)
         {
             <input type="hidden" name="optIn" value="false" />
@@ -38,7 +41,7 @@
 </section>
 @if (r.Current is { } me)
 {
-    <div class="notice success" role="status">Сіздің орныңыз: <b>#@me.Rank</b> / @r.Participants · @me.Xp XP</div>
+    <div class="my-rank" role="status"><span class="rank">#@me.Rank</span><div><b>Сіздің орныңыз</b><span class="muted-small">@r.Participants қатысушының ішінде · @me.Xp XP</span></div></div>
 }
 else if (r.CurrentUserOptedIn)
 {
@@ -46,10 +49,25 @@ else if (r.CurrentUserOptedIn)
 }
 @if (r.Rows.Count == 0)
 {
-    <div class="empty-state"><p>Бұл рейтингте әзірге қатысушы жоқ. Рейтинг тек өз еркімен қосылған студенттердің нақты XP-інен құралады.</p></div>
+    <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("users")" /></span><p>Бұл рейтингте әзірге қатысушы жоқ. Рейтинг тек өз еркімен қосылған студенттердің нақты XP-інен құралады.</p></div>
 }
 else
 {
+    @if (r.Page == 1 && r.Rows.Count >= 3)
+    {
+        <ol class="podium" aria-label="Үздік үштік">
+            @foreach (var row in r.Rows.Take(3).OrderBy(x => x.Rank == 2 ? 0 : x.Rank == 1 ? 1 : 2))
+            {
+                <li class="podium-item place-@row.Rank @(row.IsCurrentUser ? "me" : null)">
+                    <span class="avatar lg" aria-hidden="true">@row.Initials</span>
+                    <span class="podium-medal"><partial name="_Icon" model="@(row.Rank == 1 ? "crown" : "medal")" />@row.Rank-орын</span>
+                    <b>@row.DisplayName</b>
+                    <span class="muted-small">Деңгей @row.Level</span>
+                    <span class="xp-plus">@row.Xp XP</span>
+                </li>
+            }
+        </ol>
+    }
     <div class="table-wrap"><table class="leader-table">
         <thead><tr><th>Орын</th><th>Студент</th><th>Деңгей</th><th>XP</th></tr></thead>
         <tbody>

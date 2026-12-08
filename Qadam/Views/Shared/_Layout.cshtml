@@ -1,48 +1,91 @@
 <!DOCTYPE html>
 <html lang="kk">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] — Qadam</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
-    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <partial name="_HeadAssets" />
 </head>
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string? Cur(string c, string? a = null) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var homeArea = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
+}
 <body>
-<header class="topbar">
-    <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
-    <nav class="main-nav">
-        <a asp-area="" asp-controller="Home" asp-action="Index">Басты бет</a>
-        <a asp-area="" asp-controller="Courses" asp-action="Index">Курстар</a>
-    </nav>
-    <div class="top-actions">
-        <button class="icon-btn" id="themeToggle" type="button" title="Ашық/қараңғы режим" aria-label="Ашық/қараңғы режимді ауыстыру">☼</button>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a class="login-link" asp-area="" asp-controller="Profile" asp-action="Index">Профиль</a>
-            <a class="btn btn-small" asp-area="@(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student")" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a>
-            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-ghost btn-small" type="submit">Шығу</button></form>
-        }
-        else
-        {
-            <a class="login-link" asp-area="" asp-controller="Account" asp-action="Login">Кіру</a>
-            <a class="btn btn-small" asp-area="" asp-controller="Account" asp-action="Register">Тіркелу</a>
-        }
+<a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
+<header class="site-header">
+    <div class="container">
+        <partial name="_Brand" />
+        <nav class="main-nav" id="main-nav" aria-label="Негізгі мәзір">
+            <a asp-area="" asp-controller="Home" asp-action="Index" aria-current="@Cur("Home", "Index")">Басты бет</a>
+            <a asp-area="" asp-controller="Courses" asp-action="Index" aria-current="@Cur("Courses")">Курстар</a>
+            <a asp-area="" asp-controller="Home" asp-action="Games" aria-current="@Cur("Home", "Games")">Ойындандыру</a>
+            <a asp-area="" asp-controller="Home" asp-action="Assistant" aria-current="@Cur("Home", "Assistant")">AI көмекші</a>
+        </nav>
+        <div class="top-actions">
+            <partial name="_ThemeToggle" />
+            @if (signedIn)
+            {
+                <a class="btn btn-small desktop-only" asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index"><partial name="_Icon" model="@("layout")" />Басқару тақтасы</a>
+                <form class="desktop-only" asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-small btn-plain" type="submit">Шығу</button></form>
+            }
+            else
+            {
+                <a class="login-link desktop-only" asp-area="" asp-controller="Account" asp-action="Login">Кіру</a>
+                <a class="btn btn-small desktop-only" asp-area="" asp-controller="Account" asp-action="Register">Тіркелу</a>
+            }
+            <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="Мәзірді ашу" aria-expanded="false" aria-controls="main-nav"><partial name="_Icon" model="@("menu")" /></button>
+        </div>
+        <div class="mobile-actions mobile-only">
+            @if (signedIn)
+            {
+                <a class="btn" asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-ghost" type="submit">Шығу</button></form>
+            }
+            else
+            {
+                <a class="btn btn-ghost" asp-area="" asp-controller="Account" asp-action="Login">Кіру</a>
+                <a class="btn" asp-area="" asp-controller="Account" asp-action="Register">Тіркелу</a>
+            }
+        </div>
     </div>
-    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Мәзір" aria-expanded="false">☰</button>
 </header>
-<main>
-    @if (TempData["Success"] is string success) { <div class="container notice success" role="status">@success</div> }
-    @if (TempData["Error"] is string error) { <div class="container notice error" role="alert">@error</div> }
+<main id="main" class="site-main" tabindex="-1">
+    <div class="container"><partial name="_Flash" /></div>
     @RenderBody()
 </main>
 <footer class="footer">
-    <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">Q</span><span>qadam</span></a>
-    <span>© 2026 Qadam. Білімге бастар қадам.</span>
-    <span>Интерфейс тілі: қазақша</span>
+    <div class="container">
+        <div class="footer-inner">
+            <div>
+                <partial name="_Brand" />
+                <p>AI және ойындандыруы бар әмбебап білім беру платформасы. Бағдарламалауды теория, практика және нақты кері байланыс арқылы үйреніңіз.</p>
+            </div>
+            <div>
+                <h3>Платформа</h3>
+                <ul>
+                    <li><a asp-area="" asp-controller="Courses" asp-action="Index">Курстар</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Games">Ойындандыру</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Assistant">AI көмекші</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3>Аккаунт</h3>
+                <ul>
+                    @if (signedIn)
+                    {
+                        <li><a asp-area="@homeArea" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a></li>
+                        <li><a asp-area="" asp-controller="Profile" asp-action="Index">Профиль</a></li>
+                    }
+                    else
+                    {
+                        <li><a asp-area="" asp-controller="Account" asp-action="Login">Кіру</a></li>
+                        <li><a asp-area="" asp-controller="Account" asp-action="Register">Тіркелу</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom"><span>© 2026 Qadam. Білімге бастар қадам.</span><span>Интерфейс тілі: қазақша</span></div>
+    </div>
 </footer>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

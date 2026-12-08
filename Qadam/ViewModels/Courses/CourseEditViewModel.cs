@@ -59,3 +59,13 @@ public sealed class CourseDetailsViewModel
     public int Assignments { get; init; }
     public int Students { get; init; }
 }
+
+/// <summary>Басты бет: тек деректер базасындағы нақты жарияланған контент (жалған статистика жоқ).</summary>
+public sealed class HomeViewModel
+{
+    public int Courses { get; init; }
+    public int Lessons { get; init; }
+    public int Tests { get; init; }
+    public int Assignments { get; init; }
+    public IReadOnlyList<CatalogItemViewModel> Featured { get; init; } = [];
+}

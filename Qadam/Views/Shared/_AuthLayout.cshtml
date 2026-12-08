@@ -1,19 +1,42 @@
 <!DOCTYPE html>
 <html lang="kk">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] — Qadam</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
-    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <partial name="_HeadAssets" />
 </head>
 <body>
-    <main>@RenderBody()</main>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+<a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
+<div class="auth-shell">
+    <aside class="auth-aside" aria-label="Qadam туралы">
+        <div class="grid-bg" aria-hidden="true"></div>
+        <partial name="_Brand" />
+        <div>
+            <h2>Әр қадамың — нақты нәтиже.</h2>
+            <p>Курстар, тесттер және практикалық тапсырмалар бір жерде. Прогресс, XP және жетістіктер тек нақты оқу әрекеттерінен есептеледі.</p>
+            <ul class="auth-points">
+                <li><span class="icon-chip"><partial name="_Icon" model="@("book-open")" /></span><div><b>Құрылымды курстар</b><span>Тақырыптар, сабақтар, код мысалдары және жаттығулар.</span></div></li>
+                <li><span class="icon-chip success"><partial name="_Icon" model="@("bolt")" /></span><div><b>XP және деңгейлер</b><span>Серверде есептелетін әділ марапаттар мен жетістіктер.</span></div></li>
+                <li><span class="icon-chip info"><partial name="_Icon" model="@("sparkle")" /></span><div><b>AI көмекші</b><span>Тест қателерін түсіндіру және жеке материал ұсыну.</span></div></li>
+            </ul>
+        </div>
+        <span class="muted-small">© 2026 Qadam</span>
+    </aside>
+    <div class="auth-main">
+        <div class="auth-top">
+            <partial name="_Brand" />
+            <div class="row">
+                <a class="btn btn-small btn-plain" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Icon" model="@("arrow-left")" />Басты бет</a>
+                <partial name="_ThemeToggle" />
+            </div>
+        </div>
+        <main id="main" class="auth-section" tabindex="-1">
+            <div class="auth-card">
+                <partial name="_Flash" />
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

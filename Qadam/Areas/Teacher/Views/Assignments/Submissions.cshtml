@@ -1,27 +1,44 @@
 @model IReadOnlyList<Submission>
-@{ var assignment = (Assignment)ViewBag.Assignment; ViewData["Title"] = "Жауаптар"; var latestIds = Model.GroupBy(s => s.StudentId).Select(g => g.OrderByDescending(x => x.Revision).First().Id).ToHashSet(); }
-<div class="dashboard-heading"><div><span class="eyebrow">ЖАУАПТАР · макс. @assignment.MaxScore балл</span><h1>@assignment.Title</h1></div><a class="btn btn-ghost" asp-action="Index" asp-route-courseId="@assignment.CourseId">← Тапсырмалар</a></div>
-<p class="muted">Студент коды серверде орындалмайды — тек мәтін ретінде көрсетіледі. Repository сілтемелерін сақтықпен ашыңыз.</p>
-@if (Model.Count == 0) { <div class="empty-state">Жауаптар жоқ.</div> }
+@{
+    var assignment = (Assignment)ViewBag.Assignment;
+    ViewData["Title"] = "Жауаптар";
+    var latestIds = Model.GroupBy(s => s.StudentId).Select(g => g.OrderByDescending(x => x.Revision).First().Id).ToHashSet();
+    var pending = Model.Count(s => latestIds.Contains(s.Id) && s.Status is SubmissionStatus.Submitted or SubmissionStatus.UnderReview);
+}
+<div class="dashboard-heading">
+    <div><span class="eyebrow"><partial name="_Icon" model="@("clipboard")" />Жауаптар · макс. @assignment.MaxScore балл</span><h1>@assignment.Title</h1>
+        <p>@Model.Select(s => s.StudentId).Distinct().Count() студент · @Model.Count нұсқа · бағалауды күтеді: @pending</p></div>
+    <a class="btn btn-ghost" asp-action="Index" asp-route-courseId="@assignment.CourseId"><partial name="_Icon" model="@("arrow-left")" />Тапсырмалар</a>
+</div>
+<div class="notice warning">Студент коды серверде орындалмайды — тек мәтін ретінде көрсетіледі. Repository сілтемелерін сақтықпен ашыңыз.</div>
+@if (Model.Count == 0) { <div class="empty-state"><span class="icon-chip"><partial name="_Icon" model="@("clipboard")" /></span><h2>Жауаптар жоқ</h2><p>Студенттер әлі жауап жібермеген.</p></div> }
 <div class="stack">
     @foreach (var s in Model)
     {
-        <article class="panel">
-            <span class="status-badge">@s.Status.ToDisplay()</span>
-            <h3>@s.Student.FullName · нұсқа #@s.Revision <small class="muted">· @s.SubmittedAt.ToString("dd.MM.yyyy HH:mm") UTC@(assignment.DueDate.HasValue && s.SubmittedAt > assignment.DueDate ? " · мерзімнен кейін" : "")</small></h3>
-            @if (!string.IsNullOrWhiteSpace(s.TextAnswer)) { <p>@s.TextAnswer</p> }
-            @if (!string.IsNullOrWhiteSpace(s.CodeAnswer)) { <pre class="code-block"><code>@s.CodeAnswer</code></pre> }
-            @if (!string.IsNullOrWhiteSpace(s.RepositoryUrl)) { <p><a class="text-link" href="@s.RepositoryUrl" target="_blank" rel="noopener noreferrer nofollow">Repository ↗</a> <small class="muted">@s.RepositoryUrl</small></p> }
-            @if (s.Score.HasValue) { <p><b>Баға: @s.Score / @assignment.MaxScore</b> · @s.GradedBy?.FullName · @s.GradedAt?.ToString("dd.MM.yyyy HH:mm") UTC</p> }
-            @if (!string.IsNullOrWhiteSpace(s.Feedback)) { <div class="notice">@s.Feedback</div> }
-            @if (latestIds.Contains(s.Id))
+        var latest = latestIds.Contains(s.Id);
+        <article class="panel submission-card @(latest ? null : "older")">
+            <div class="panel-head">
+                <h3><span class="avatar-initials" aria-hidden="true">@(s.Student.FullName.Length > 0 ? s.Student.FullName[0] : '?')</span>@s.Student.FullName · нұсқа #@s.Revision</h3>
+                <div class="row"><partial name="_SubmissionBadge" model="s.Status" /><span class="muted-small tabular">@s.SubmittedAt.ToString("dd.MM.yyyy HH:mm") UTC</span>@if (assignment.DueDate.HasValue && s.SubmittedAt > assignment.DueDate) { <span class="status-badge danger">мерзімнен кейін</span> }</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(s.TextAnswer)) { <p class="pre-wrap">@s.TextAnswer</p> }
+            @if (!string.IsNullOrWhiteSpace(s.CodeAnswer)) { <partial name="_CodeBlock" model="@(((string?)null, s.CodeAnswer))" /> }
+            @if (!string.IsNullOrWhiteSpace(s.RepositoryUrl)) { <p><a class="text-link" href="@s.RepositoryUrl" target="_blank" rel="noopener noreferrer nofollow"><partial name="_Icon" model="@("github")" />Repository</a> <small class="muted">@s.RepositoryUrl</small></p> }
+            @if (s.Score.HasValue) { <p class="grade-line"><b>Баға: @s.Score / @assignment.MaxScore</b> <span class="muted-small">· @s.GradedBy?.FullName · @s.GradedAt?.ToString("dd.MM.yyyy HH:mm") UTC</span></p> }
+            @if (!string.IsNullOrWhiteSpace(s.Feedback)) { <div class="teacher-note"><b>Пікір:</b> @s.Feedback</div> }
+            @if (latest)
             {
-                <form asp-action="Grade" method="post" class="form-panel">
+                <form asp-action="Grade" method="post" class="grade-form" data-single-submit>
                     <input type="hidden" name="SubmissionId" value="@s.Id" />
-                    <label for="score-@s.Id">Баға (0–@assignment.MaxScore)</label><input id="score-@s.Id" name="Score" type="number" min="0" max="@assignment.MaxScore" value="@(s.Score ?? 0)" required />
-                    <label for="fb-@s.Id">Пікір</label><textarea id="fb-@s.Id" name="Feedback" rows="3" maxlength="5000">@s.Feedback</textarea>
-                    <label class="check"><input name="RevisionRequired" type="checkbox" value="true" checked="@(s.Status == SubmissionStatus.RevisionRequired)" /><span>Қайта тапсыруды сұрау</span></label><input type="hidden" name="RevisionRequired" value="false" />
-                    <button class="btn" type="submit">@(s.Score.HasValue ? "Бағаны жаңарту" : "Бағалау")</button>
+                    <div class="grade-grid">
+                        <div class="field"><label for="score-@s.Id">Баға (0–@assignment.MaxScore)</label><input id="score-@s.Id" name="Score" type="number" min="0" max="@assignment.MaxScore" value="@(s.Score ?? 0)" required /></div>
+                        <div class="field"><label for="fb-@s.Id">Пікір</label><textarea id="fb-@s.Id" name="Feedback" rows="3" maxlength="5000">@s.Feedback</textarea></div>
+                    </div>
+                    <div class="row">
+                        <label class="check"><input name="RevisionRequired" type="checkbox" value="true" checked="@(s.Status == SubmissionStatus.RevisionRequired)" /><span>Қайта тапсыруды сұрау</span></label><input type="hidden" name="RevisionRequired" value="false" />
+                        <span class="spacer"></span>
+                        <button class="btn" type="submit"><partial name="_Icon" model="@("tick")" />@(s.Score.HasValue ? "Бағаны жаңарту" : "Бағалау")</button>
+                    </div>
                 </form>
             }
         </article>

@@ -8,7 +8,7 @@
         <div class="metric"><b>@ReportMetrics.Format(r.AverageProgress)</b><span>Орташа прогресс</span></div>
         <div class="metric"><b>@ReportMetrics.Format(r.CompletionRate)</b><span>Курс аяқтау деңгейі</span></div>
     </div>
-    <partial name="_Chart" model="r.Distribution" />
+    <section class="panel"><partial name="_Chart" model="r.Distribution" /></section>
     @if (r.Rows.Items.Count == 0)
     {
         <div class="empty-state"><p>Сүзгі бойынша тіркелу табылмады.</p>@if (Model.Filter.HasAny) { <a class="btn btn-ghost" asp-action="Progress">Сүзгіні тазалау</a> }</div>

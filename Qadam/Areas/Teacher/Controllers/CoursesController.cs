@@ -40,7 +40,7 @@ public sealed partial class CoursesController(ApplicationDbContext db, IProgress
         };
         Db.Courses.Add(course);
         await Db.SaveChangesAsync();
-        TempData["Success"] = "Курс draft күйінде құрылды. Енді тақырып пен материал қосыңыз.";
+        TempData["Success"] = "Курс жоба күйінде құрылды. Енді тақырып пен материал қосыңыз.";
         return RedirectToAction("Manage", "Content", new { courseId = course.Id });
     }
 
@@ -87,7 +87,7 @@ public sealed partial class CoursesController(ApplicationDbContext db, IProgress
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Unpublish(int id) => await SetStatusAsync(id, PublicationStatus.Draft, "Курс жариялаудан алынды (draft). Студенттер оны уақытша көрмейді.");
+    public async Task<IActionResult> Unpublish(int id) => await SetStatusAsync(id, PublicationStatus.Draft, "Курс жариялаудан алынды (жоба күйі). Студенттер оны уақытша көрмейді.");
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id) => await SetStatusAsync(id, PublicationStatus.Archived, "Курс архивке жіберілді.");

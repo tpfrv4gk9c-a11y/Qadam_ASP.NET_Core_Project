@@ -52,7 +52,7 @@ public sealed class ReportsController(ApplicationDbContext db, ITeacherReportSer
             if (IsCsv(format))
                 return Csv("test-results", ["Студент", "Курс", "Тест", "Жіберілген уақыты (UTC)", "Ұпай", "Максимум", "Нәтиже %", "Өту шегі %", "Өтті"],
                     report.All.Select(r => (IReadOnlyList<object?>)[r.StudentName, r.CourseTitle, r.TestTitle, r.SubmittedAt, r.Earned, r.Maximum, r.Percent, r.PassingPercent, r.Passed]));
-            return View(await PageAsync(filter, report, nameof(Tests), "Тест нәтижелері", "Аяқталған әрекеттер attempt snapshot-тары бойынша (тест кейін өзгерсе де нәтиже өзгермейді).",
+            return View(await PageAsync(filter, report, nameof(Tests), "Тест нәтижелері", "Аяқталған әрекеттер тапсыру кезінде сақталған нұсқа бойынша (тест кейін өзгерсе де нәтиже өзгермейді).",
                 "Күн сүзгісі: тестті жіберген уақыт (TestAttempt.SubmittedAt).",
                 ReportSorts.Tests, TestStatuses, [("date", "Жаңалары алдымен"), ("date_asc", "Ескілері алдымен"), ("score", "Балл (жоғарыдан)"), ("score_asc", "Балл (төменнен)"), ("name", "Студент аты")],
                 testFilter: true, cancellationToken: cancellationToken));

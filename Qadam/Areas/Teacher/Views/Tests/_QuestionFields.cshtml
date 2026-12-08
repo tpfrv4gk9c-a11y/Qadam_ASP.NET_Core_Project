@@ -1,17 +1,19 @@
 @model QuestionInputModel
-<label asp-for="Text"></label><textarea asp-for="Text" rows="3" maxlength="3000" required></textarea><span asp-validation-for="Text" class="field-validation-error"></span>
-<label asp-for="Explanation"></label><textarea asp-for="Explanation" rows="2" maxlength="3000"></textarea>
-<label asp-for="Type"></label><select asp-for="Type">@foreach (var t in Enum.GetValues<QuestionType>()) { <option value="@t" selected="@(Model.Type == t)">@t.ToDisplay()</option> }</select>
-<label asp-for="Points"></label><input asp-for="Points" type="number" min="1" max="100" />
-<fieldset class="panel">
-    <legend><b>Бір дұрыс жауапты сұрақ үшін нұсқалар</b> (кемінде 2; дұрысын белгілеңіз)</legend>
+<div class="field"><label asp-for="Text"></label><textarea asp-for="Text" rows="3" maxlength="3000" required></textarea><span asp-validation-for="Text" class="field-validation-error"></span></div>
+<div class="field"><label asp-for="Explanation"></label><textarea asp-for="Explanation" rows="2" maxlength="3000"></textarea><span class="field-hint">Студентке тест аяқталғаннан кейін көрсетіледі.</span></div>
+<div class="form-grid">
+    <div class="field"><label asp-for="Type"></label><select asp-for="Type">@foreach (var t in Enum.GetValues<QuestionType>()) { <option value="@t" selected="@(Model.Type == t)">@t.ToDisplay()</option> }</select></div>
+    <div class="field"><label asp-for="Points"></label><input asp-for="Points" type="number" min="1" max="100" /></div>
+</div>
+<fieldset>
+    <legend>Бір дұрыс жауапты сұрақ: нұсқалар (кемінде 2, дұрысын белгілеңіз)</legend>
     @for (var i = 0; i < Math.Max(4, Model.Options.Count); i++)
     {
-        <label class="answer-option"><input type="radio" name="CorrectOptionIndex" value="@i" checked="@(Model.CorrectOptionIndex == i)" aria-label="Дұрыс жауап @(i + 1)" /><input name="Options[@i]" value="@(i < Model.Options.Count ? Model.Options[i] : "")" maxlength="1500" placeholder="Нұсқа @(i + 1)" aria-label="Нұсқа @(i + 1)" /></label>
+        <label class="answer-option editor"><input type="radio" name="CorrectOptionIndex" value="@i" checked="@(Model.CorrectOptionIndex == i)" aria-label="Дұрыс жауап: нұсқа @(i + 1)" /><input name="Options[@i]" value="@(i < Model.Options.Count ? Model.Options[i] : "")" maxlength="1500" placeholder="Нұсқа @(i + 1)" aria-label="Нұсқа @(i + 1)" /></label>
     }
 </fieldset>
-<fieldset class="panel">
-    <legend><b>Дұрыс / Жалған сұрағы үшін</b></legend>
+<fieldset>
+    <legend>Дұрыс / Жалған сұрағы</legend>
     <label class="answer-option"><input type="radio" name="TrueFalseAnswer" value="true" checked="@Model.TrueFalseAnswer" /> <span>Тұжырым дұрыс</span></label>
     <label class="answer-option"><input type="radio" name="TrueFalseAnswer" value="false" checked="@(!Model.TrueFalseAnswer)" /> <span>Тұжырым жалған</span></label>
 </fieldset>

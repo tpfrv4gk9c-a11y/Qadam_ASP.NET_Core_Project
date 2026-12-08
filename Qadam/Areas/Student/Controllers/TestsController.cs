@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Qadam.Data;
+using Qadam.Services.AI.Usage;
 using Qadam.Services.Common;
+using Qadam.Services.Gamification;
 using Qadam.Services.Implementations;
 using Qadam.Services.Interfaces;
 using Qadam.ViewModels.Tests;
@@ -12,7 +14,7 @@ namespace Qadam.Areas.Student.Controllers;
 
 /// <summary>Attempt тек иесіне (StudentId == userId) көрінеді; сұрақтар attempt snapshot-ынан көрсетіледі, дұрыс жауаптар клиентке жіберілмейді.</summary>
 [Area("Student"), Authorize(Roles = "Student")]
-public sealed class TestsController(ApplicationDbContext db, ITestService tests) : Controller
+public sealed class TestsController(ApplicationDbContext db, ITestService tests, AiAvailability ai) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -44,6 +46,7 @@ public sealed class TestsController(ApplicationDbContext db, ITestService tests)
         return View(new TestTakeViewModel
         {
             AttemptId = attempt.PublicId,
+            ServerNow = DateTime.UtcNow,
             TestId = attempt.TestId,
             CourseId = attempt.Test.CourseId,
             Title = attempt.TestTitleSnapshot,
@@ -85,6 +88,24 @@ public sealed class TestsController(ApplicationDbContext db, ITestService tests)
         if (attempt is null) return NotFound();
         var order = AttemptSnapshotSerializer.Deserialize(attempt.QuestionsSnapshotJson).ToDictionary(x => x.QuestionId, x => x.Order);
         attempt.Answers = attempt.Answers.OrderBy(x => order.GetValueOrDefault(x.QuestionId, int.MaxValue)).ThenBy(x => x.Id).ToList();
+
+        // XP: тесттен алғаш өткен attempt қана XP алады (ledger-дегі нақты жазба). Қайталама өту — жалған XP көрсетілмейді.
+        int? earnedXp = null;
+        if (attempt.Passed)
+        {
+            var firstPassId = await db.TestAttempts.AsNoTracking()
+                .Where(x => x.StudentId == UserId && x.TestId == attempt.TestId && x.IsCompleted && x.Passed)
+                .OrderBy(x => x.SubmittedAt).ThenBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+            if (firstPassId == attempt.Id)
+            {
+                var sourceId = attempt.TestId.ToString();
+                earnedXp = await db.XpEvents.AsNoTracking()
+                    .Where(x => x.UserId == UserId && x.RuleCode == XpRuleCodes.TestFirstPass && x.SourceId == sourceId)
+                    .Select(x => (int?)x.Points).FirstOrDefaultAsync();
+            }
+        }
+        ViewData["EarnedXp"] = earnedXp;
+        ViewData["AiAvailable"] = ai.IsAvailable;
         return View(attempt);
     }
 

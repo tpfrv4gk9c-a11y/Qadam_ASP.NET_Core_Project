@@ -22,7 +22,7 @@ public sealed class GamificationController(IXpReconciliationService reconciliati
         var report = await reconciliation.ReconcileAsync(cancellationToken);
         logger.LogInformation("Admin {User} XP reconciliation іске қосты: +{Xp} XP.", User.Identity?.Name, report.XpAdded);
         TempData["Success"] = report.TotalMissing == 0 && report.AchievementsAwarded == 0
-            ? "Reconciliation аяқталды: жетіспейтін жазба жоқ (ledger толық)."
+            ? "Сәйкестендіру аяқталды: жетіспейтін жазба жоқ (ledger толық)."
             : $"Reconciliation аяқталды: {report.TotalMissing} жазба қосылды (+{report.XpAdded} XP), {report.AchievementsAwarded} жетістік ашылды.";
         return RedirectToAction(nameof(Index));
     }

@@ -1,48 +1,53 @@
 @model Test
 @{ ViewData["Title"] = Model.Title; var attempts = (int)ViewBag.Attempts; var editable = Model.Status == PublicationStatus.Draft; }
 <div class="dashboard-heading">
-    <div><span class="status-badge">@Model.Status.ToDisplay()</span><h1>@Model.Title</h1><p class="muted">@Model.Course.Title · өту балы @Model.PassingPercentage% · @Model.TimeLimitMinutes мин · attempt саны: @attempts</p></div>
+    <div><span class="eyebrow"><partial name="_Icon" model="@("clipboard")" />Тест · @Model.Course.Title</span><h1>@Model.Title</h1>
+        <p><partial name="_PublicationBadge" model="Model.Status" /> өту балы @Model.PassingPercentage% · @Model.TimeLimitMinutes мин · @Model.Questions.Count сұрақ · тапсыру әрекеті: @attempts</p></div>
     <div class="actions">
-        <a class="btn btn-ghost" asp-action="Index" asp-route-courseId="@Model.CourseId">← Тесттер</a>
-        <a class="btn btn-ghost" asp-action="Edit" asp-route-id="@Model.Id">Параметрлер</a>
-        @if (Model.Status != PublicationStatus.Published) { <form asp-action="Publish" method="post"><input type="hidden" name="id" value="@Model.Id" /><button class="btn" type="submit">Жариялау</button></form> }
-        @if (Model.Status == PublicationStatus.Published) { <form asp-action="Unpublish" method="post"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-ghost" type="submit">Draft-қа қайтару</button></form> }
-        @if (Model.Status != PublicationStatus.Archived) { <form asp-action="Archive" method="post" data-confirm="Тестті архивтеу керек пе?"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-ghost" type="submit">Архив</button></form> }
+        <a class="btn btn-ghost" asp-action="Index" asp-route-courseId="@Model.CourseId"><partial name="_Icon" model="@("arrow-left")" />Тесттер</a>
+        <a class="btn btn-ghost" asp-action="Edit" asp-route-id="@Model.Id"><partial name="_Icon" model="@("settings")" />Параметрлер</a>
+        @if (Model.Status != PublicationStatus.Published) { <form asp-action="Publish" method="post"><input type="hidden" name="id" value="@Model.Id" /><button class="btn" type="submit"><partial name="_Icon" model="@("upload")" />Жариялау</button></form> }
+        @if (Model.Status == PublicationStatus.Published) { <form asp-action="Unpublish" method="post"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-ghost" type="submit">Жобаға қайтару</button></form> }
+        @if (Model.Status != PublicationStatus.Archived) { <form asp-action="Archive" method="post" data-confirm="Тестті архивтеу керек пе? Студенттер оны көрмейді." data-confirm-danger data-confirm-label="Архивтеу"><input type="hidden" name="id" value="@Model.Id" /><button class="btn btn-plain danger" type="submit"><partial name="_Icon" model="@("archive")" />Архив</button></form> }
     </div>
 </div>
 @if (!editable)
 {
-    <div class="notice">Сұрақтарды өзгерту үшін тестті draft күйіне қайтарыңыз. Студенттердің басталған және аяқталған attempt-тері сұрақтар snapshot-ымен қорғалған.</div>
+    <div class="notice">Сұрақтарды өзгерту үшін тестті жоба күйіне қайтарыңыз. Студенттердің басталған және аяқталған әрекеттері тапсыру кезіндегі сұрақтар нұсқасымен қорғалған.</div>
 }
-else
-{
-    <section class="panel">
-        <h2>Сұрақ қосу</h2>
-        <form asp-action="AddQuestion" method="post" class="form-panel">
-            <input type="hidden" name="testId" value="@Model.Id" />
-            <partial name="_QuestionFields" model="new QuestionInputModel()" />
-            <button class="btn" type="submit">Сұрақты қосу</button>
-        </form>
-    </section>
-}
-<div class="stack">
-    @foreach (var q in Model.Questions)
+<div class="@(editable ? "split" : null)">
+    <div class="stack">
+        @if (Model.Questions.Count == 0) { <div class="empty-state compact"><p>Сұрақ әзірге жоқ.</p></div> }
+        @foreach (var q in Model.Questions)
+        {
+            <article class="panel question-admin">
+                <div class="topic-head">
+                    <span class="q-num">@q.Order</span>
+                    <div class="topic-title"><h3>@q.Text</h3><span class="muted-small">@q.Type.ToDisplay() · @q.Points ұпай</span></div>
+                    @if (editable)
+                    {
+                        <div class="actions">
+                            <form asp-action="MoveQuestion" method="post"><input type="hidden" name="id" value="@q.Id" /><input type="hidden" name="up" value="true" /><button class="icon-btn" type="submit" title="Жоғары жылжыту" aria-label="Сұрақты жоғары жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                            <form asp-action="MoveQuestion" method="post"><input type="hidden" name="id" value="@q.Id" /><input type="hidden" name="up" value="false" /><button class="icon-btn flip" type="submit" title="Төмен жылжыту" aria-label="Сұрақты төмен жылжыту"><partial name="_Icon" model="@("arrow-up")" /></button></form>
+                            <a class="btn btn-small btn-plain" asp-action="EditQuestion" asp-route-id="@q.Id"><partial name="_Icon" model="@("edit")" />Өзгерту</a>
+                            <form asp-action="DeleteQuestion" method="post" data-confirm="Сұрақты өшіру керек пе?" data-confirm-danger data-confirm-label="Өшіру"><input type="hidden" name="id" value="@q.Id" /><button class="btn btn-small btn-plain danger" type="submit"><partial name="_Icon" model="@("trash")" />Өшіру</button></form>
+                        </div>
+                    }
+                </div>
+                <ul class="option-list">@foreach (var o in q.Options) { <li class="@(o.IsCorrect ? "correct" : null)"><partial name="_Icon" model="@(o.IsCorrect ? "check-circle" : "x-circle")" /><span>@o.Text</span>@if (o.IsCorrect) { <span class="visually-hidden">(дұрыс жауап)</span> }</li> }</ul>
+                @if (!string.IsNullOrWhiteSpace(q.Explanation)) { <p class="teacher-note"><b>Түсіндірме:</b> @q.Explanation</p> }
+            </article>
+        }
+    </div>
+    @if (editable)
     {
-        <article class="panel">
-            <div class="list-row">
-                <h3>@q.Order. @q.Text <small class="muted">(@q.Type.ToDisplay() · @q.Points ұпай)</small></h3>
-                @if (editable)
-                {
-                    <div class="actions">
-                        <form asp-action="MoveQuestion" method="post"><input type="hidden" name="id" value="@q.Id" /><input type="hidden" name="up" value="true" /><button type="submit" title="Жоғары">↑</button></form>
-                        <form asp-action="MoveQuestion" method="post"><input type="hidden" name="id" value="@q.Id" /><input type="hidden" name="up" value="false" /><button type="submit" title="Төмен">↓</button></form>
-                        <a asp-action="EditQuestion" asp-route-id="@q.Id">Өзгерту</a>
-                        <form asp-action="DeleteQuestion" method="post" data-confirm="Сұрақты өшіру керек пе?"><input type="hidden" name="id" value="@q.Id" /><button type="submit">Өшіру</button></form>
-                    </div>
-                }
-            </div>
-            <ul>@foreach (var o in q.Options) { <li>@(o.IsCorrect ? "✓" : "○") @o.Text</li> }</ul>
-            @if (!string.IsNullOrWhiteSpace(q.Explanation)) { <p class="muted">@q.Explanation</p> }
-        </article>
+        <section class="form-panel full">
+            <h2>Сұрақ қосу</h2>
+            <form asp-action="AddQuestion" method="post" data-single-submit>
+                <input type="hidden" name="testId" value="@Model.Id" />
+                <partial name="_QuestionFields" model="new QuestionInputModel()" />
+                <button class="btn" type="submit"><partial name="_Icon" model="@("plus")" />Сұрақты қосу</button>
+            </form>
+        </section>
     }
 </div>

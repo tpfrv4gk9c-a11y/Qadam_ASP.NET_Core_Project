@@ -4,16 +4,43 @@
   'use strict';
   if (typeof window.Chart === 'undefined') return;
 
-  const palette = ['#7257f5', '#35c89b', '#f3a64f', '#58a9ee', '#ee6f8a', '#9a8cff'];
   const charts = [];
+  const css = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+  // Түстер дизайн-токендерден алынады: тақырып ауысқанда графиктер де жаңарады.
+  function palette() {
+    return [css('--primary', '#635BDB'), css('--secondary', '#0EA5A4'), css('--warning-strong', '#F59E0B'),
+      css('--info', '#2563EB'), css('--c-web', '#DB2777'), css('--success-strong', '#22A55B')];
+  }
 
   function themeColors() {
-    const style = getComputedStyle(document.body);
     return {
-      text: style.getPropertyValue('--text').trim() || '#17172b',
-      muted: style.getPropertyValue('--muted').trim() || '#77798e',
-      line: style.getPropertyValue('--line').trim() || '#e9eaf2'
+      text: css('--text', '#111827'),
+      muted: css('--text-2', '#64748B'),
+      line: css('--border', '#E2E8F0'),
+      surface: css('--surface', '#FFFFFF')
     };
+  }
+
+  if (window.Chart.defaults) {
+    window.Chart.defaults.font.family = css('--font', 'Inter, system-ui, sans-serif');
+    window.Chart.defaults.font.size = 12;
+  }
+
+  function datasets(data) {
+    const colors = palette();
+    const round = data.type === 'doughnut';
+    return data.series.map((s, i) => ({
+      label: s.label,
+      data: s.values,
+      backgroundColor: round ? colors : colors[i % colors.length] + (data.type === 'line' ? '26' : 'D9'),
+      borderColor: round ? themeColors().surface : colors[i % colors.length],
+      borderWidth: round ? 2 : data.type === 'line' ? 2 : 0,
+      borderRadius: data.type === 'bar' ? 6 : 0,
+      tension: 0.3,
+      fill: data.type === 'line' && i === 0,
+      pointRadius: data.labels.length > 40 ? 0 : 3
+    }));
   }
 
   function build(canvas) {
@@ -25,27 +52,15 @@
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const chart = new window.Chart(canvas, {
       type: data.type,
-      data: {
-        labels: data.labels,
-        datasets: data.series.map((s, i) => ({
-          label: s.label,
-          data: s.values,
-          backgroundColor: round ? palette : palette[i % palette.length] + (data.type === 'line' ? '33' : 'cc'),
-          borderColor: round ? 'transparent' : palette[i % palette.length],
-          borderWidth: data.type === 'line' ? 2 : 0,
-          borderRadius: data.type === 'bar' ? 6 : 0,
-          tension: 0.3,
-          fill: data.type === 'line' && i === 0,
-          pointRadius: data.labels.length > 40 ? 0 : 3
-        }))
-      },
+      data: { labels: data.labels, datasets: datasets(data) },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: reduced ? false : { duration: 400 },
         plugins: {
-          legend: { display: round || data.series.length > 1, labels: { color: colors.text } },
-          title: { display: false }
+          legend: { display: round || data.series.length > 1, labels: { color: colors.text, usePointStyle: true, boxWidth: 8 } },
+          title: { display: false },
+          tooltip: { backgroundColor: colors.text, titleColor: colors.surface, bodyColor: colors.surface, padding: 10, cornerRadius: 8 }
         },
         scales: round ? {} : {
           x: { ticks: { color: colors.muted, maxRotation: 0, autoSkip: true }, grid: { color: colors.line } },
@@ -53,6 +68,7 @@
         }
       }
     });
+    chart.$qadam = data;
     charts.push(chart);
   }
 
@@ -61,7 +77,14 @@
   document.addEventListener('qadam:theme', () => {
     const colors = themeColors();
     charts.forEach((chart) => {
+      const fresh = datasets(chart.$qadam);
+      chart.data.datasets.forEach((d, i) => { d.backgroundColor = fresh[i].backgroundColor; d.borderColor = fresh[i].borderColor; });
       if (chart.options.plugins && chart.options.plugins.legend) chart.options.plugins.legend.labels.color = colors.text;
+      if (chart.options.plugins && chart.options.plugins.tooltip) {
+        chart.options.plugins.tooltip.backgroundColor = colors.text;
+        chart.options.plugins.tooltip.titleColor = colors.surface;
+        chart.options.plugins.tooltip.bodyColor = colors.surface;
+      }
       ['x', 'y'].forEach((axis) => {
         const scale = chart.options.scales && chart.options.scales[axis];
         if (scale) { scale.ticks.color = colors.muted; scale.grid.color = colors.line; }

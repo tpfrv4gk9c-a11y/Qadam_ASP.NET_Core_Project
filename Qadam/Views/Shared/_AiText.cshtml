@@ -8,7 +8,7 @@
         case LessonBlockKind.Heading: <h4><partial name="_AiInline" model="block.Text" /></h4> break;
         case LessonBlockKind.List: <ul>@foreach (var item in block.Items) { <li><partial name="_AiInline" model="item" /></li> }</ul> break;
         case LessonBlockKind.Code:
-            <div class="code-wrap"><span class="code-lang">@(block.Language ?? "code")</span><button class="copy-btn" type="button" data-copy-code aria-label="Кодты көшіру"><partial name="_Icon" model="@("copy")" />Көшіру</button><pre class="code-block"><code>@block.Text</code></pre></div>
+            <partial name="_CodeBlock" model="@((block.Language, block.Text))" />
             break;
         default: <p><partial name="_AiInline" model="block.Text" /></p> break;
     }

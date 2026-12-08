@@ -1,0 +1,3 @@
+@model (string Title, string? Slug)
+@{ var v = CourseVisual.For(Model.Title, Model.Slug); }
+<span class="course-mark lang-@v.Key" aria-hidden="true">@v.Mark</span>

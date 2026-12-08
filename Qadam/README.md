@@ -1,100 +1,92 @@
-# Qadam — ASP.NET Core MVC
+# Qadam — AI және ойындандыруы бар әмбебап білім беру платформасы
 
-Qadam — бағдарламалауды қазақ тілінде үйретуге арналған білім беру платформасы (LMS).
-Жоба ASP.NET Core MVC негізіндегі модульдік монолит ретінде жасалған.
-
-**Ағымдағы күй:** Phase 01 (Foundation & Core LMS) және Phase 02 (Gamification & Analytics) аяқталды. Phase 03 (AI & Personalized Learning) іске асты және fake/mock provider-мен толық тексерілді; **нақты Groq API-мен тексеріс әлі жүргізілмеген (кілт жоқ)** — есептер: [phase-01-report.md](docs/phase-01-report.md), [phase-02-report.md](docs/phase-02-report.md), [phase-03-report.md](docs/phase-03-report.md).
+Qadam — бағдарламалауды қазақ тілінде үйретуге арналған веб-платформа (LMS): курстар, сабақтар, тесттер, практикалық тапсырмалар,
+XP/деңгей/жетістіктер, оқытушы аналитикасы және AI көмекші. ASP.NET Core MVC негізіндегі модульдік монолит.
 
 ## Технологиялар
-- .NET 10 (SDK 10.0.401, `global.json`), ASP.NET Core MVC + Areas (Student / Teacher / Admin)
-- Entity Framework Core 10 + SQLite, ASP.NET Core Identity (рөлдер: Student, Teacher, Admin)
-- AI provider: Groq (`openai/gpt-oss-120b`, OpenAI-compatible Chat Completions, strict JSON Schema) — typed `HttpClient`
-- Vanilla JS + CSS (front-end фреймворксіз), Chart.js 4.6.3 (жергілікті, `wwwroot/lib/chartjs`), xUnit integration/unit тесттері
+- .NET 10 (SDK 10.0.401, `global.json`), ASP.NET Core MVC + Areas (Student / Teacher / Admin), Razor Views
+- Entity Framework Core 10 + SQLite, ASP.NET Core Identity
+- AI: Groq (`openai/gpt-oss-120b`, OpenAI-compatible Chat Completions, strict JSON Schema), typed `HttpClient`
+- Front-end: фреймворксіз CSS design system (`wwwroot/css`: tokens, base, components, layout, pages, ai) және vanilla JS;
+  Chart.js 4.6.3 және қаріптер (Inter, Fira Code — SIL OFL) жергілікті, интернетсіз жұмыс істейді
+- Тесттер: xUnit (unit + `WebApplicationFactory` integration), браузер E2E: Playwright-core + жүйелік Chrome
 
-## Дайын функционалдар (Phase 01)
-- **Identity:** тіркелу (тек Student), кіру/шығу, lockout, rate limit, профиль, құпиясөзді ауыстыру; Admin Teacher құрады, пайдаланушыны бұғаттайды (белсенді сессия жойылады).
-- **Teacher:** курс → тақырып → материал (мәтін, код, видео/құжат/сілтеме) CRUD, ретін ауыстыру, draft/жариялау/архив; тест (single-choice, true/false, өту пайызы, уақыт шегі); тапсырма (мерзім, макс. балл); бағалау + пікір + қайта тапсыру; студенттер прогресі.
-- **Student:** каталог (іздеу/сүзгі/сұрыптау/беттеу), enrollment, сабақ көру (алдыңғы/келесі), аяқтау, серверлік прогресс; тест (snapshot, уақыт шегі, тарих); тапсырма (мәтін/код/repository URL, revision тарихы).
-- **Admin:** пайдаланушылар, Teacher құру, бұғаттау/ашу, курс модерациясы, жүйе статистикасы.
-- **Dashboard-тар** үш рөлге — тек нақты DB деректері.
+## Негізгі функционалдар
+- **Рөлдер мен профиль:** тіркелу (тек Student), кіру/шығу, lockout, rate limit; Teacher аккаунтын Admin құрады.
+- **Курстар:** каталог (іздеу, санат, деңгей, сұрыптау, беттеу), курс беті, тіркелу; Teacher — курс/тақырып/материал CRUD, рет, жариялау/архив.
+- **Сабақтар:** курс мазмұны (sidebar), код блоктары және көшіру, алдыңғы/келесі сабақ, аяқтау және нақты прогресс.
+- **Тесттер:** сервер уақытына негізделген таймер, сұрақ навигациясы, тапсыруды растау; дұрыс жауаптар аяқталғанға дейін браузерге жіберілмейді; нәтиже, түсіндірмелер, алынған XP.
+- **Тапсырмалар:** мәтін / код / repository URL, нұсқалар тарихы, оқытушы бағасы мен пікірі, қайта тапсыру (код серверде орындалмайды).
+- **Ойындандыру:** XP ledger (материал +10, тесттен алғаш өту +30, тапсырма ≥ 60% +40, курс +50), деңгей, 17 жетістік, streak (Asia/Almaty), рейтинг (барлық уақыт / апта / курс, өз еркімен қатысу).
+- **Аналитика:** үш рөлге dashboard; бес есеп — курс прогресі, тест нәтижелері, студент белсенділігі (heatmap), XP және жетістіктер, оқытушы жиынтығы; сүзгілер, беттеу, CSV экспорт (формула инъекциясынан қорғалған).
+- **AI (Groq):** тест қателерін талдау, материалдарды жеке ұсыну («Жүйелік ұсыным — AI емес» fallback-імен), AI Tutor, 7 күндік оқу жоспары; келісім, квота, кэш, шығыс валидациясы, Admin AI мониторинг (күйлер: өшірулі, конфигурацияланбаған, тексерілмеген, қолжетімді, кілт жарамсыз, лимит, provider қолжетімсіз). AI бағаны, XP-ті, деңгейді өзгертпейді.
+- **Интерфейс:** Light/Dark режим (таңдау сақталады, жыпылықтамайды), жиылатын sidebar, мобильді drawer, responsive (360–1920px), пернетақта навигациясы, `prefers-reduced-motion`.
 
-## Дайын функционалдар (Phase 02)
-- **XP ledger:** материал +10, тесттен алғаш өту +30, тапсырма ≥ 60% (қорытынды баға) +40, курсты аяқтау +50 — тек серверде, бір рет, оқу әрекетімен бір транзакцияда; immutable `XpEvents`. Ережелер: [docs/xp-rules.md](docs/xp-rules.md).
-- **Деңгей** `1 + floor(XP / 100)`, **17 жетістік**, **streak** (уақыт белдеуі бапталады), бір реттік хабарламалар.
-- **Рейтинг:** барлық уақыт / апта / курс; тек өз келісімімен (әдепкі өшірулі), email көрсетілмейді.
-- **Student:** dashboard (деңгей, streak, келесі қадам), «Жетістіктер», «XP тарихы» (сүзгі, беттеу), «Рейтинг», профиль.
-- **Teacher есептері:** жиынтық, курс прогресі, тест нәтижелері, белсенділік (heatmap), XP — сүзгілер, графиктер, кестелік балама, қауіпсіз CSV export; тек өз курстары. [docs/analytics.md](docs/analytics.md).
-- **Admin:** платформа аналитикасы және read-only XP ledger тұтастығы + idempotent reconciliation.
-
-## Дайын функционалдар (Phase 03 — AI)
-- **Тест қателерін AI арқылы талдау:** тек өз аяқталған attempt-і, дұрыс жауап snapshot-тан, барлығы дұрыс болса AI шақырылмайды, кэш, параллель қорғаныс, қайта талдау лимиті.
-- **AI материал ұсынысы:** серверлік кандидаттар → AI рейтингі (3–5), тек сервер берген ID, күйлер (Active/Opened/Completed/Dismissed/Expired), «Жүйелік ұсыным» fallback.
-- **AI Tutor:** сұхбат тарихы, атау, өшіру, тоқтату/қайта жіберу, көшіру, белсенді тест кезінде жабық.
-- **7 күндік оқу жоспары:** 15/30/60/90 мин, прогресс нақты `ResourceProgress`-тен.
-- Dashboard AI блогы (AI шақырмайды), Teacher «Оқу қиындықтары» (DB агрегаты), Admin «AI мониторинг».
-- Келісім, DB квотасы мен лимиттер, usage журналы (мазмұнсыз). AI бағаны, XP-ті, деңгейді өзгертпейді. [docs/ai-features.md](docs/ai-features.md).
-
-**AI-ды қосу:** `dotnet user-secrets set "Ai:ApiKey" "<groq-кілті>"` → `dotnet run -- --ai-smoke` ([docs/ai-setup.md](docs/ai-setup.md)). Кілтсіз барлық оқу функциялары жұмыс істейді, AI беттері «AI қолжетімсіз» және жүйелік ұсынымды көрсетеді.
-
-## Жүйелік талаптар
-- Windows / Linux / macOS, .NET SDK 10.0.401 (`global.json`)
-- SQLite (бөлек орнату қажет емес — провайдер NuGet арқылы келеді)
-- Міндетті емес: Node.js 20+ және Google Chrome (браузер E2E үшін)
-
-## Жылдам іске қосу (Development)
-```bash
+## Іске қосу (Development)
+```powershell
 cd Qadam
 dotnet tool restore
 dotnet restore
-# Құпиясөздер тек user-secrets немесе environment variables арқылы беріледі:
-dotnet user-secrets init
 dotnet user-secrets set "Bootstrap:AdminEmail" "admin@qadam.local"
 dotnet user-secrets set "Bootstrap:AdminPassword" "<күшті-құпиясөз>"
 dotnet user-secrets set "Seed:TeacherPassword" "<күшті-құпиясөз>"
 dotnet run
 ```
-Development режимінде қосымша migration-дарды автоматты қолданады және demo контентті (6 курс) жүктейді.
-Migration-ды қолмен қолдану (Production немесе автоматты қолдану өшірулі болса): `dotnet ef database update`.
-Demo оқытушы: `teacher@qadam.local` (құпиясөзі — `Seed:TeacherPassword`). Admin тек `Bootstrap:*` конфигурациясы арқылы құрылады.
-Толығырақ: [docs/setup.md](docs/setup.md).
+Development режимі migration-дарды автоматты қолданады және demo контентті (6 курс) жүктейді. Demo оқытушы: `teacher@qadam.local`.
+
+### Admin bootstrap
+Admin аккаунты тек `Bootstrap:AdminEmail` және `Bootstrap:AdminPassword` конфигурациясынан құрылады (user-secrets немесе
+`Bootstrap__AdminEmail` / `Bootstrap__AdminPassword` environment variables). Құпиясөздер кодта және `appsettings*.json` ішінде сақталмайды.
+
+### Database
+- SQLite файлы: `Data/qadam.db` (Git-ке қосылмайды). Production-да `ConnectionStrings__DefaultConnection` арқылы беріңіз.
+- Migration: `dotnet ef database update` (немесе `Database__ApplyMigrationsOnStartup=true`).
+- Schema өзгерер алдында базаның (WAL/SHM-мен бірге) backup-ын жасаңыз; кейбір migration-дар SQLite кестесін қайта құрады.
+
+### AI API кілтін қосу
+Кілт жоқ болса сайт толық жұмыс істейді: AI беттерінде «Кешірім өтінеміз, жасанды интеллект (AI) қазір жұмыс істеп тұрған жоқ.» хабарламасы
+шығады, Groq-қа сұраныс жіберілмейді, жүйелік ұсыным «AI емес» деп белгіленеді. Кілтті қосу (жаңа код қажет емес):
+```powershell
+dotnet user-secrets set "Ai:ApiKey" "<GROQ_API_KEY>"
+dotnet user-secrets set "Ai:Enabled" "true"
+dotnet run -- --ai-smoke      # синтетикалық деректермен нақты Groq тексерісі
+```
+Production: `Ai__ApiKey`, `Ai__Enabled=true` environment variables. Кілт тек серверде қолданылады (браузерге, логқа, Admin бетіне шықпайды);
+үлгі мәндер (мысалы, `<GROQ_API_KEY>`) нақты кілт ретінде қабылданбайды. Күйді Admin → «AI мониторинг» бетінен тексеріңіз.
+
+### Production publish
+```powershell
+dotnet publish Qadam.csproj -c Release -o publish
+# ASPNETCORE_ENVIRONMENT=Production, ConnectionStrings__DefaultConnection, Bootstrap__*, (қажет болса) Ai__*
+```
+Production-да HSTS және `Secure` cookie қосулы, demo аккаунттар мен demo контент құрылмайды, AI кілтсіз де қосымша іске қосылады.
+Production тек HTTPS арқылы жұмыс істейді (кіру/тіркелу формалары HTTP-де ашылмайды). TLS-ті reverse proxy (nginx, IIS, Caddy) аяқтаса,
+`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` қойыңыз.
 
 ## Тесттер
-```bash
+```powershell
 cd Qadam
 dotnet test Qadam.slnx -c Release
 ```
-170 тест (Phase 01: 63, Phase 02: 47, Phase 03: 60), әрқайсысы оқшауланған SQLite базасында; AI тесттері fake provider / mocked HTTP handler арқылы (нақты API шақырылмайды). Нақты браузердегі сценарийлер:
-[run.mjs](tools/browser-e2e/run.mjs) (Phase 01), [phase02.mjs](tools/browser-e2e/phase02.mjs) (Phase 02), [phase03.mjs](tools/browser-e2e/phase03.mjs) (Phase 03, жергілікті mock Groq серверімен). Толығырақ: [docs/testing.md](docs/testing.md), [docs/ai-testing.md](docs/ai-testing.md).
+200 тест, әрқайсысы оқшауланған SQLite базасында; AI тесттері fake provider / mocked HTTP handler арқылы (нақты API шақырылмайды).
 
-## Қазіргі шектеулер
+Браузер E2E (`tools/browser-e2e`, `npm install`; Chrome қажет). Қосымшаны уақытша базамен іске қосып, admin credentials-ты environment variables арқылы беріңіз:
+```powershell
+$env:QADAM_E2E_ADMIN_EMAIL="..."; $env:QADAM_E2E_ADMIN_PASSWORD="..."
+node run.mjs        # негізгі сценарий, AI өшірулі: курс → сабақ → XP → тест → AI қолжетімсіз → тапсырма → бағалау → 5 есеп → тақырып/mobile
+node phase02.mjs    # XP, жетістіктер, рейтинг, есептер, CSV
+node phase03.mjs    # AI беттері: тек Testing ортасында, жергілікті mock-groq.mjs серверімен (нақты Groq емес)
+```
+Скриншоттар әдепкіде ОЖ уақытша каталогына сақталады (`QADAM_SHOTS_DIR` арқылы өзгертуге болады).
+
+## Қалған шектеулер
+- Нақты Groq API-мен тексеріс жүргізілмеген (жарамды кілт берілмеген); AI жауабы streaming емес, тек Groq provider.
 - Email растау, құпиясөзді email арқылы қалпына келтіру, 2FA, файл жүктеу жоқ.
-- AI нақты Groq API-мен тексерілмеген (кілт жоқ); AI жауабы streaming емес; тек Groq provider. Апталық мақсаттар (Phase 02-дегі міндетті емес функция) жоқ.
-- Курс санаттарын басқаратын UI жоқ (тек Development seed).
-- XP кері алынбайды (әдейі, [xp-rules.md](docs/xp-rules.md)); Safari/Firefox-та браузерлік тест жүргізілмеген.
-- SQLite — бір серверлік орнатуға арналған; каталог іздеуі кирилл әріптерінде регистрге сезімтал.
-- Уақыт (мерзім) UTC бойынша көрсетіледі; streak/апта шекаралары `Gamification:TimeZoneId` бойынша.
+- Курс санаттарын басқаратын UI жоқ (санаттар Development seed арқылы).
+- SQLite бір серверлік орнатуға арналған; каталог іздеуі кирилл әріптерінде регистрге сезімтал.
+- Мерзімдер UTC бойынша көрсетіледі (streak/апта шекаралары — `Gamification:TimeZoneId`).
+- Тексерілмеген: Safari/Firefox, нақты мобильді құрылғылар, screen reader.
 
-## Құжаттама
-| Құжат | Мазмұны |
-|---|---|
-| [architecture.md](docs/architecture.md) | Модульдер, қабаттар, сұраныс ағыны, негізгі шешімдер |
-| [database.md](docs/database.md) | ER-диаграмма, кестелер, индекстер, migration-дар |
-| [setup.md](docs/setup.md) | Орнату, конфигурация, production бойынша ескертпелер |
-| [security.md](docs/security.md) | Аутентификация, авторизация, CSRF, headers, шектеулер |
-| [testing.md](docs/testing.md) | Тест стратегиясы, тізімі, E2E |
-| [mvp-scope.md](docs/mvp-scope.md) | Phase 01 / 02 / 03 шекаралары |
-| [implementation-status.md](docs/implementation-status.md) | Функциялар бойынша нақты күй |
-| [phase-01-report.md](docs/phase-01-report.md) | Phase 01 қорытынды есебі |
-| [phase-02-handoff.md](docs/phase-02-handoff.md) | Phase 02-ге өту нұсқаулығы (тарихи) |
-| [xp-rules.md](docs/xp-rules.md) | XP ережелері, ledger, деңгей, backfill |
-| [gamification.md](docs/gamification.md) | Геймификация архитектурасы, ER/sequence диаграммалары |
-| [analytics.md](docs/analytics.md) | Есептер, метрика формулалары, CSV, графиктер |
-| [phase-02-report.md](docs/phase-02-report.md) | Phase 02 қорытынды есебі |
-| [phase-03-handoff.md](docs/phase-03-handoff.md) | Phase 03 (AI) кезеңіне өту нұсқаулығы (тарихи) |
-| [ai-architecture.md](docs/ai-architecture.md) | AI қабаты, ағындар, негізгі шешімдер |
-| [ai-setup.md](docs/ai-setup.md) | Groq кілті, конфигурация, smoke test |
-| [ai-features.md](docs/ai-features.md) | 4 AI функциясы және интеграциялар |
-| [ai-security-privacy.md](docs/ai-security-privacy.md) | Қауіп моделі, деректерді азайту, келісім |
-| [ai-testing.md](docs/ai-testing.md) | AI тесттері, mock E2E, live smoke |
-| [phase-03-report.md](docs/phase-03-report.md) | Phase 03 қорытынды есебі |
-| [phase-04-handoff.md](docs/phase-04-handoff.md) | UI/UX redesign алдындағы толық интерфейс тізімі |
+## Авторлық ақпарат
+Жоба: «AI және ойындандыруы бар әмбебап білім беру платформасы» (Qadam). Репозиторий авторы — Nurlybek (Git тарихы бойынша).
+Үшінші тарап компоненттері: Chart.js (MIT), Inter және Fira Code қаріптері (SIL Open Font License 1.1, `wwwroot/fonts`).

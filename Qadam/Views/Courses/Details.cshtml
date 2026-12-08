@@ -1,39 +1,79 @@
 @model CourseDetailsViewModel
-@{ var c = Model.Course; ViewData["Title"] = c.Title; }
-<section class="page-hero container">
-    <span class="tag">@c.Category.Name · @c.Difficulty.ToDisplay()</span>
-    <h1>@c.Title</h1>
-    <p>@c.ShortDescription</p>
-    <p>Оқытушы: <strong>@c.Teacher.FullName</strong> · @c.Topics.Count тақырып · @c.Topics.Sum(t => t.Resources.Count) сабақ · @Model.Tests тест · @Model.Assignments тапсырма · @Model.Students студент</p>
-    @if (Model.IsEnrolled)
-    {
-        <a class="btn" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.Id">Оқуды жалғастыру</a>
-    }
-    else if (User.IsInRole("Student"))
-    {
-        <form asp-area="" asp-controller="Courses" asp-action="Enroll" method="post"><input type="hidden" name="id" value="@c.Id" /><button class="btn" type="submit">Курсқа тіркелу</button></form>
-    }
-    else if (User.Identity?.IsAuthenticated != true)
-    {
-        <a class="btn" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"{Context.Request.PathBase}{Context.Request.Path}")">Кіру және тіркелу</a>
-    }
-    else
-    {
-        <p class="muted">Курсқа тек Student рөліндегі пайдаланушы тіркеле алады.</p>
-    }
+@{
+    var c = Model.Course;
+    ViewData["Title"] = c.Title;
+    var v = CourseVisual.For(c.Title, c.Slug);
+    var lessons = c.Topics.Sum(t => t.Resources.Count);
+}
+<section class="page-hero course-hero lang-@v.Key">
+    <div class="container course-hero-grid">
+        <div>
+            <nav class="breadcrumb" aria-label="Навигация жолы"><ol><li><a asp-action="Index">Курстар</a></li><li aria-current="page">@c.Title</li></ol></nav>
+            <div class="row"><span class="tag">@c.Category.Name</span><span class="status-badge alt">@c.Difficulty.ToDisplay()</span></div>
+            <h1>@c.Title</h1>
+            <p>@c.ShortDescription</p>
+            <div class="course-meta big">
+                <span><partial name="_Icon" model="@("user")" />Оқытушы: <b>@c.Teacher.FullName</b></span>
+                <span><partial name="_Icon" model="@("layers")" />@c.Topics.Count тақырып</span>
+                <span><partial name="_Icon" model="@("book-open")" />@lessons сабақ</span>
+                <span><partial name="_Icon" model="@("clipboard")" />@Model.Tests тест</span>
+                <span><partial name="_Icon" model="@("terminal")" />@Model.Assignments тапсырма</span>
+                <span><partial name="_Icon" model="@("users")" />@Model.Students студент</span>
+            </div>
+        </div>
+        <aside class="panel enroll-card">
+            <span class="course-mark lg lang-@v.Key" aria-hidden="true">@v.Mark</span>
+            @if (Model.IsEnrolled)
+            {
+                <p class="muted-small">Сіз бұл курсқа тіркелгенсіз.</p>
+                <a class="btn btn-block" asp-area="Student" asp-controller="Learning" asp-action="Course" asp-route-id="@c.Id"><partial name="_Icon" model="@("play")" />Оқуды жалғастыру</a>
+            }
+            else if (User.IsInRole("Student"))
+            {
+                <p class="muted-small">Тіркелу тегін. Барлық сабақ, тест және тапсырма ашылады.</p>
+                <form asp-area="" asp-controller="Courses" asp-action="Enroll" method="post" data-single-submit><input type="hidden" name="id" value="@c.Id" /><button class="btn btn-block" type="submit"><partial name="_Icon" model="@("plus")" />Курсқа тіркелу</button></form>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="muted-small">Курсқа тіркелу үшін аккаунтқа кіріңіз немесе тіркеліңіз.</p>
+                <a class="btn btn-block" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"{Context.Request.PathBase}{Context.Request.Path}")"><partial name="_Icon" model="@("login")" />Кіру және тіркелу</a>
+            }
+            else
+            {
+                <p class="muted-small">Курсқа тек студент аккаунты тіркеле алады.</p>
+            }
+        </aside>
+    </div>
 </section>
-<section class="container section">
-    <h2>Курс туралы</h2>
-    @foreach (var paragraph in c.Description.Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <p>@paragraph</p> }
-    <h2>Курс мазмұны</h2>
-    <div class="stack">
-        @foreach (var topic in c.Topics)
-        {
-            <article class="panel">
-                <h3>@topic.Order. @topic.Title</h3>
-                @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p>@topic.Description</p> }
-                <ul>@foreach (var resource in topic.Resources) { <li>@resource.Title <span class="status-badge">@resource.Type.ToDisplay()</span></li> }</ul>
-            </article>
-        }
+<section class="container section-tight">
+    <div class="split">
+        <div>
+            <h2>Курс туралы</h2>
+            <div class="prose">
+                @foreach (var paragraph in c.Description.Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <p>@paragraph</p> }
+            </div>
+            <h2>Курс мазмұны</h2>
+            <div class="stack">
+                @foreach (var topic in c.Topics)
+                {
+                    <details class="panel topic-card" open="@(topic == c.Topics.First())">
+                        <summary class="topic-head"><span class="q-num">@topic.Order</span><span class="topic-title"><b>@topic.Title</b><span class="muted-small">@topic.Resources.Count материал</span></span><partial name="_Icon" model="@("chevron-down")" /></summary>
+                        @if (!string.IsNullOrWhiteSpace(topic.Description)) { <p class="muted-small">@topic.Description</p> }
+                        <ul class="lesson-outline">@foreach (var resource in topic.Resources) { <li><partial name="_Icon" model="@("file")" /><span>@resource.Title</span><span class="tag">@resource.Type.ToDisplay()</span></li> }</ul>
+                    </details>
+                }
+                @if (c.Topics.Count == 0) { <p class="muted-small">Жарияланған тақырып әзірге жоқ.</p> }
+            </div>
+        </div>
+        <aside class="stack">
+            <section class="panel">
+                <h3>Курста не бар</h3>
+                <div class="kv"><span>Тақырыптар</span><b>@c.Topics.Count</b></div>
+                <div class="kv"><span>Сабақтар</span><b>@lessons</b></div>
+                <div class="kv"><span>Тесттер</span><b>@Model.Tests</b></div>
+                <div class="kv"><span>Практикалық тапсырмалар</span><b>@Model.Assignments</b></div>
+                <div class="kv"><span>Деңгей</span><b>@c.Difficulty.ToDisplay()</b></div>
+            </section>
+        </aside>
     </div>
 </section>

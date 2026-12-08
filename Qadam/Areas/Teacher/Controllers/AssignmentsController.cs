@@ -36,7 +36,7 @@ public sealed class AssignmentsController(ApplicationDbContext db, IAssignmentSe
             Status = model.Publish ? AssignmentStatus.Published : AssignmentStatus.Draft
         });
         await Db.SaveChangesAsync();
-        TempData["Success"] = model.Publish ? "Тапсырма құрылды және жарияланды." : "Тапсырма draft күйінде құрылды.";
+        TempData["Success"] = model.Publish ? "Тапсырма құрылды және жарияланды." : "Тапсырма жоба күйінде құрылды.";
         return RedirectToAction(nameof(Index), new { courseId });
     }
 

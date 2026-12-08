@@ -1,12 +1,12 @@
 @model string?
-@* Сабақ мазмұны: барлық мәтін Razor арқылы HTML-encode етіледі (XSS қауіпсіз). *@
+@* Сабақ мазмұны: барлық мәтін Razor арқылы HTML-encode етіледі (XSS қауіпсіз); **қалың** және `код` тек сегмент ретінде. *@
 @foreach (var block in LessonContentParser.Parse(Model))
 {
     switch (block.Kind)
     {
-        case LessonBlockKind.Heading: <h2>@block.Text</h2> break;
-        case LessonBlockKind.List: <ul>@foreach (var item in block.Items) { <li>@item</li> }</ul> break;
-        case LessonBlockKind.Code: <pre class="code-block" data-lang="@block.Language"><code>@block.Text</code></pre> break;
-        default: <p>@block.Text</p> break;
+        case LessonBlockKind.Heading: <h2><partial name="_AiInline" model="block.Text" /></h2> break;
+        case LessonBlockKind.List: <ul>@foreach (var item in block.Items) { <li><partial name="_AiInline" model="item" /></li> }</ul> break;
+        case LessonBlockKind.Code: <partial name="_CodeBlock" model="@((block.Language, block.Text))" /> break;
+        default: <p><partial name="_AiInline" model="block.Text" /></p> break;
     }
 }

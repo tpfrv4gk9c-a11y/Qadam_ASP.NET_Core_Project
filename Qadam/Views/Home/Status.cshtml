@@ -1,13 +1,5 @@
 @{
-    var code = (int)ViewBag.Code;
-    var (title, text) = code switch
-    {
-        404 => ("Бет табылмады.", "Сілтеме өзгерген немесе ресурс жоқ."),
-        403 => ("Қолжетімділік жоқ.", "Бұл ресурсқа рұқсатыңыз жоқ."),
-        400 => ("Сұраныс қате.", "Жіберілген деректер дұрыс емес немесе форма ескірген. Бетті жаңартып, қайталаңыз."),
-        429 => ("Тым көп сұраныс.", "Біраз уақыттан кейін қайталап көріңіз."),
-        _ => ("Сұраныс орындалмады.", "Қайталап көріңіз немесе басты бетке оралыңыз.")
-    };
-    ViewData["Title"] = code.ToString();
+    var model = Qadam.ViewModels.StatePageModel.ForStatus((int)ViewBag.Code);
+    ViewData["Title"] = model.Title;
 }
-<section class="page-hero container"><h1>@code · <span>@title</span></h1><p>@text</p><a class="btn" asp-area="" asp-controller="Home" asp-action="Index">Басты бетке</a></section>
+<partial name="_StatePage" model="model" />

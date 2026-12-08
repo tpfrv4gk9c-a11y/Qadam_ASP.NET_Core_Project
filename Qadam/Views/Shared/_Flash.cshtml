@@ -1,0 +1,9 @@
+@* TempData хабарламалары: экран оқу құралдары үшін role=status / role=alert. *@
+@{ var ok = TempData["Success"] as string; var err = TempData["Error"] as string; }
+@if (ok is not null || err is not null)
+{
+    <div class="flash-stack">
+        @if (ok is not null) { <div class="notice success" role="status">@ok</div> }
+        @if (err is not null) { <div class="notice error" role="alert">@err</div> }
+    </div>
+}

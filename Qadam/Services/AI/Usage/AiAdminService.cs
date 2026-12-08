@@ -20,7 +20,13 @@ public sealed record AiRecentError(DateTime At, AiFeature Feature, AiErrorCatego
 
 public sealed record AiAdminSummary(bool Enabled, bool Available, string? UnavailableReason, string Provider, string Model, int Total, int Today,
     int Succeeded, int Failed, int CacheHits, int Pending, long KnownTokens, int UnknownTokenRequests, double? AverageDurationMs,
-    IReadOnlyList<AiFeatureUsage> ByFeature, IReadOnlyList<AiRecentError> RecentErrors, AiHealthResult? Health);
+    IReadOnlyList<AiFeatureUsage> ByFeature, IReadOnlyList<AiRecentError> RecentErrors, AiHealthResult? Health)
+{
+    /// <summary>Есептелген сервис күйі (конфигурация + соңғы нақты provider жауабы).</summary>
+    public AiServiceState State { get; init; }
+    /// <summary>Күй анықталған соңғы нақты provider жауабының уақыты (UTC), болмаса null.</summary>
+    public DateTime? StateObservedAt { get; init; }
+}
 
 public interface IAiAdminService
 {
@@ -44,6 +50,12 @@ public sealed class AiAdminService(ApplicationDbContext db, AiAvailability avail
             .ToListAsync(cancellationToken);
         var completed = logs.Where(x => x.Status == AiUsageStatus.Succeeded);
         var durations = await completed.Where(x => x.DurationMs != null).Select(x => x.DurationMs!.Value).ToListAsync(cancellationToken);
+        var lastProviderLog = await logs.Where(x => x.ProviderAttempts > 0 && x.Status != AiUsageStatus.Pending)
+            .OrderByDescending(x => x.Id).Select(x => new { x.StartedAt, x.Status, x.ErrorCategory }).FirstOrDefaultAsync(cancellationToken);
+        (DateTime At, bool Ok, AiErrorCategory Category)? observed = lastProviderLog is null ? null
+            : (lastProviderLog.StartedAt, lastProviderLog.Status == AiUsageStatus.Succeeded, lastProviderLog.ErrorCategory);
+        if (health.Last is { } h && (observed is null || h.CheckedAt >= observed.Value.At)) observed = (h.CheckedAt, h.Ok, h.Category);
+        var state = ResolveState(availability.Options.Enabled, availability.IsAvailable, observed?.Ok, observed?.Category ?? AiErrorCategory.None);
         return new AiAdminSummary(availability.Options.Enabled, availability.IsAvailable, availability.UnavailableReason, availability.Provider, availability.Model,
             await logs.CountAsync(x => !x.CacheHit, cancellationToken),
             await logs.CountAsync(x => !x.CacheHit && x.StartedAt >= dayStart, cancellationToken),
@@ -57,7 +69,25 @@ public sealed class AiAdminService(ApplicationDbContext db, AiAvailability avail
             byFeature.OrderBy(x => x.Feature).ToList(),
             await logs.Where(x => x.Status == AiUsageStatus.Failed || x.Status == AiUsageStatus.Expired).OrderByDescending(x => x.Id).Take(10)
                 .Select(x => new AiRecentError(x.StartedAt, x.Feature, x.ErrorCategory, x.Model)).ToListAsync(cancellationToken),
-            health.Last);
+            health.Last) { State = state, StateObservedAt = state is AiServiceState.Disabled or AiServiceState.NotConfigured ? null : observed?.At };
+    }
+
+    /// <summary>Күйді анықтау: конфигурация → соңғы нақты provider нәтижесі. Тексерілмесе «Бапталған, бірақ тексерілмеген».</summary>
+    public static AiServiceState ResolveState(bool enabled, bool configured, bool? lastOk, AiErrorCategory lastCategory)
+    {
+        if (!enabled) return AiServiceState.Disabled;
+        if (!configured) return AiServiceState.NotConfigured;
+        if (lastOk is null) return AiServiceState.ConfiguredNotVerified;
+        if (lastOk.Value) return AiServiceState.Available;
+        return lastCategory switch
+        {
+            AiErrorCategory.Unauthorized or AiErrorCategory.Forbidden => AiServiceState.InvalidCredentials,
+            AiErrorCategory.RateLimited => AiServiceState.RateLimited,
+            AiErrorCategory.NotConfigured or AiErrorCategory.Cancelled => AiServiceState.ConfiguredNotVerified,
+            AiErrorCategory.ProviderUnavailable or AiErrorCategory.Network or AiErrorCategory.Timeout or AiErrorCategory.ModelUnavailable => AiServiceState.ProviderUnavailable,
+            // Жауап келді, бірақ мазмұны жарамсыз (schema/валидация) — provider байланысы жұмыс істейді.
+            _ => AiServiceState.Available
+        };
     }
 
     public async Task<AiHealthResult> CheckProviderAsync(string adminId, CancellationToken cancellationToken = default)

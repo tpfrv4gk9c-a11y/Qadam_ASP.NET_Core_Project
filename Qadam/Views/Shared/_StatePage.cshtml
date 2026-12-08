@@ -1,0 +1,19 @@
+@model Qadam.ViewModels.StatePageModel
+@* Бірыңғай қате/күй беті: техникалық мәлімет (stack trace) ешқашан көрсетілмейді. *@
+<section class="state-page">
+    <div class="state-card">
+        @if (Model.Code is { } code) { <div class="state-code" aria-hidden="true">@code</div> }
+        else { <div class="icon-chip @Model.Tone"><partial name="_Icon" model="Model.Icon" /></div> }
+        <h1>@Model.Title</h1>
+        <p>@Model.Text</p>
+        <div class="actions">
+            @if (Model.ShowBack) { <button class="btn btn-ghost" type="button" data-history-back hidden><partial name="_Icon" model="@("arrow-left")" />Артқа</button> }
+            <a class="btn" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Icon" model="@("home")" />Басты бетке</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var area = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Teacher") ? "Teacher" : "Student";
+                <a class="btn btn-ghost" asp-area="@area" asp-controller="Dashboard" asp-action="Index">Басқару тақтасы</a>
+            }
+        </div>
+    </div>
+</section>

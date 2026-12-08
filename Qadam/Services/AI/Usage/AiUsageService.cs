@@ -23,6 +23,7 @@ public sealed class AiAvailability(IOptions<AiOptions> options, IHostEnvironment
         {
             var o = options.Value;
             if (!o.Enabled) return "AI функциялары өшірулі (Ai:Enabled = false).";
+            if (!string.IsNullOrWhiteSpace(o.ApiKey) && AiOptions.IsPlaceholderKey(o.ApiKey)) return "Ai:ApiKey мәні үлгі (placeholder) сияқты — нақты Groq кілтін қойыңыз.";
             if (!o.HasApiKey) return "AI provider API кілті конфигурацияланбаған.";
             if (!o.IsEndpointAllowed(environment.IsEnvironment("Testing"))) return "AI provider endpoint-і рұқсат етілмеген.";
             return null;

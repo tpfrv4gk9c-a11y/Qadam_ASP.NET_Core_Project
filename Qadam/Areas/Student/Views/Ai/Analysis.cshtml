@@ -6,17 +6,29 @@
     var analysis = Model.Analysis;
     var mistakes = output?.Mistakes.ToDictionary(m => m.QuestionId) ?? new();
     var pending = analysis?.Status == AiRequestStatus.Pending;
+    var pct = a.Percentage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 }
 <div class="dashboard-heading">
-    <div><span class="eyebrow">AI · ТЕСТ ҚАТЕЛЕРІН ТАЛДАУ</span><h1>@a.TestTitleSnapshot</h1>
-        <p class="muted">Нәтиже: <b>@a.EarnedPoints / @a.MaximumPoints</b> ұпай · @a.Percentage.ToString("0.##")% · @(a.Passed ? "өтті" : $"өту шегі {a.PassingPercentageSnapshot}%") · бағаны тек тест жүйесі қояды, AI өзгертпейді.</p></div>
-    <a class="btn btn-ghost" asp-controller="Tests" asp-action="Result" asp-route-id="@a.PublicId">Тест нәтижесіне</a>
+    <div><span class="eyebrow"><partial name="_Icon" model="@("sparkle")" />Тест қателерін талдау</span><h1>@a.TestTitleSnapshot</h1>
+        <p>Бағаны тек тест жүйесі қояды — AI нәтижені өзгертпейді.</p></div>
+    <a class="btn btn-ghost" asp-controller="Tests" asp-action="Result" asp-route-id="@a.PublicId"><partial name="_Icon" model="@("arrow-left")" />Тест нәтижесіне</a>
 </div>
+
+<section class="analysis-summary">
+    <div class="ring" style="--p:@pct" data-label="@a.Percentage.ToString("0")%" role="img" aria-label="Нәтиже @a.Percentage.ToString("0.##") пайыз"></div>
+    <div class="analysis-stats">
+        <div><span>Ұпай</span><b>@a.EarnedPoints / @a.MaximumPoints</b></div>
+        <div><span>Қате жауап</span><b>@Model.IncorrectAnswers.Count</b></div>
+        <div><span>Өту шегі</span><b>@a.PassingPercentageSnapshot%</b></div>
+        <div><span>Күйі</span><b><span class="status-badge @(a.Passed ? "ok" : "danger")">@(a.Passed ? "Өтті" : "Өтпеді")</span></b></div>
+    </div>
+</section>
+
 <partial name="_AiNotice" model="@((Model.HasConsent, Model.AiAvailable, Model.UnavailableReason, Url.Action("Analysis", new { id = a.PublicId })!))" />
 
 @if (Model.AllCorrect)
 {
-    <div class="empty-state"><partial name="_Icon" model="@("medal")" /><h2>Қате жауаптар жоқ</h2><p>Барлық жауап дұрыс — талдауға қате жоқ, AI-ға сұраныс жіберілмейді.</p></div>
+    <div class="empty-state"><span class="icon-chip success"><partial name="_Icon" model="@("medal")" /></span><h2>Қате жауаптар жоқ</h2><p>Барлық жауап дұрыс — талдауға қате жоқ, AI-ға сұраныс жіберілмейді.</p></div>
 }
 else
 {
@@ -30,7 +42,7 @@ else
             @if (output.WeakTopics.Count > 0)
             {
                 <h3>Әлсіз тақырыптар</h3>
-                <div class="card-grid">@foreach (var t in output.WeakTopics) { <div class="weak-topic"><b>@t.Topic</b><p>@t.Reason</p></div> }</div>
+                <div class="weak-topics">@foreach (var t in output.WeakTopics) { <div class="weak-topic"><b>@t.Topic</b><p>@t.Reason</p></div> }</div>
             }
         }
         else if (pending)
@@ -55,28 +67,31 @@ else
                 else if (Model.ReanalysisRemaining > 0)
                 {
                     <input type="hidden" name="reanalyze" value="true" />
-                    <button class="btn btn-small btn-ghost" type="submit" data-loading-text="Қайта талдап жатыр…">Қайта талдау (қалды: @Model.ReanalysisRemaining)</button>
+                    <button class="btn btn-small btn-ghost" type="submit" data-loading-text="Қайта талдап жатыр…"><partial name="_Icon" model="@("refresh")" />Қайта талдау (қалды: @Model.ReanalysisRemaining)</button>
                 }
                 <span class="muted-small">Бүгін қалған AI сұраныс: @Model.Quota.RemainingToday</span>
             </form>
         }
         @if (output is not null && output.NextSteps.Count > 0)
         {
-            <h3>Келесі қадамдар</h3><ol>@foreach (var s in output.NextSteps) { <li>@s</li> }</ol>
+            <h3>Келесі қадамдар</h3><ol class="next-steps">@foreach (var s in output.NextSteps) { <li>@s</li> }</ol>
         }
     </section>
 
-    <h2>Қате жауаптар (@Model.IncorrectAnswers.Count)</h2>
+    <div class="section-title"><h2><partial name="_Icon" model="@("x-circle")" />Қате жауаптар (@Model.IncorrectAnswers.Count)</h2></div>
     @if (Model.OmittedQuestions > 0) { <div class="notice" role="status">Көлем шегіне байланысты @Model.OmittedQuestions сұрақ AI-ға жіберілмеді — олар да төменде оқытушы түсіндірмесімен көрсетілген.</div> }
     <div class="stack">
+    @{ var n = 0; }
     @foreach (var answer in Model.IncorrectAnswers)
     {
+        n++;
         mistakes.TryGetValue(answer.QuestionId, out var m);
         <article class="panel mistake-card">
-            <span class="status-badge">✗ Қате</span>
-            <h3>@answer.QuestionSnapshot</h3>
-            <p>Сіздің жауабыңыз: <b>@(answer.SelectedAnswerSnapshot ?? "Жауап берілмеді")</b></p>
-            <p>Дұрыс жауап (оқытушы бекіткен): <b>@answer.CorrectAnswerSnapshot</b></p>
+            <div class="mistake-head"><span class="q-num">@n</span><h3>@answer.QuestionSnapshot</h3></div>
+            <div class="answer-compare">
+                <div class="answer-box wrong"><span><partial name="_Icon" model="@("x-circle")" />Сіздің жауабыңыз</span><b>@(answer.SelectedAnswerSnapshot ?? "Жауап берілмеді")</b></div>
+                <div class="answer-box right"><span><partial name="_Icon" model="@("check-circle")" />Дұрыс жауап (оқытушы бекіткен)</span><b>@answer.CorrectAnswerSnapshot</b></div>
+            </div>
             @if (!string.IsNullOrWhiteSpace(answer.ExplanationSnapshot)) { <p class="teacher-note"><b>Оқытушы түсіндірмесі:</b> @answer.ExplanationSnapshot</p> }
             @if (m is not null)
             {
@@ -85,12 +100,12 @@ else
                     <h4>Неліктен қате</h4><partial name="_AiText" model="m.Explanation" />
                     <h4>Дұрыс түсінік</h4><partial name="_AiText" model="m.CorrectConcept" />
                     @if (!string.IsNullOrWhiteSpace(m.Example)) { <h4>Мысал</h4><partial name="_AiText" model="m.Example" /> }
-                    @if (m.PossibleQuestionIssue is not null) { <p class="notice">AI ескертуі (бағаға әсер етпейді): @m.PossibleQuestionIssue</p> }
+                    @if (m.PossibleQuestionIssue is not null) { <p class="notice warning">AI ескертуі (бағаға әсер етпейді): @m.PossibleQuestionIssue</p> }
                     @{ var links = m.RecommendedResourceIds.Where(Model.Materials.ContainsKey).Select(id => Model.Materials[id]).ToList(); }
                     @if (links.Count > 0)
                     {
                         <h4>Қайталауға арналған Qadam материалдары</h4>
-                        <ul class="resource-links">@foreach (var r in links) { <li><a asp-controller="Learning" asp-action="Resource" asp-route-id="@r.ResourceId"><partial name="_Icon" model="@("book")" />@r.Title</a> <span class="muted-small">· @r.Topic</span></li> }</ul>
+                        <ul class="resource-links">@foreach (var r in links) { <li><a asp-controller="Learning" asp-action="Resource" asp-route-id="@r.ResourceId"><partial name="_Icon" model="@("book")" /><span><b>@r.Title</b><small>@r.Topic</small></span></a></li> }</ul>
                     }
                 </div>
             }

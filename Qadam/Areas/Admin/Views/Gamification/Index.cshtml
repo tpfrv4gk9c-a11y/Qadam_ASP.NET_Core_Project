@@ -1,10 +1,10 @@
 @model LedgerIntegrityInfo
 @{ ViewData["Title"] = "XP ledger тұтастығы"; var p = Model.Preview; }
-<div class="dashboard-heading"><div><span class="eyebrow">ADMIN</span><h1>XP ledger тұтастығы</h1><p class="muted-small">Тек оқу. XP-ті қолмен өзгертуге болмайды — ledger жазбалары өзгермейді және жойылмайды.</p></div><a class="btn btn-ghost" asp-controller="Dashboard" asp-action="Index">Тақтаға оралу</a></div>
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("shield")" />Жүйе</span><h1>XP ledger тұтастығы</h1><p>Тек оқу. XP-ті қолмен өзгертуге болмайды — ledger жазбалары өзгермейді және жойылмайды.</p></div><a class="btn btn-ghost" asp-controller="Dashboard" asp-action="Index"><partial name="_Icon" model="@("arrow-left")" />Тақтаға оралу</a></div>
 <div class="metric-grid">
     <div class="metric"><b>@Model.LedgerEntries</b><span>Ledger жазбасы</span></div>
     <div class="metric"><b>@Model.TotalXp</b><span>Барлық XP (SUM)</span></div>
-    <div class="metric"><b>@Model.DuplicateGroups</b><span>Қайталанған (студент, ереже, дереккөз)</span><small>@(Model.DuplicateGroups == 0 ? "Қалыпты: UNIQUE индекс қорғайды" : "Назар аударыңыз!")</small></div>
+    <div class="metric @(Model.DuplicateGroups == 0 ? null : "accent")"><b>@Model.DuplicateGroups</b><span>Қайталанған (студент, ереже, дереккөз)</span><small><span class="status-badge @(Model.DuplicateGroups == 0 ? "ok" : "danger")">@(Model.DuplicateGroups == 0 ? "Қалыпты: UNIQUE индекс қорғайды" : "Назар аударыңыз!")</span></small></div>
     <div class="metric"><b>@Model.CourseCompletions</b><span>Курс аяқтау жазбасы</span><small>Ашылған жетістік: @Model.UnlockedAchievements</small></div>
 </div>
 <div class="two-column">
@@ -20,7 +20,7 @@
         <p class="muted-small">Ағымдағы конфигурациядан өзгеше сомадағы жазба: @Model.EntriesWithNonCurrentAmount. Бұл қате емес — сома марапат сәтінде жазбаға көшіріледі, кейінгі баптау өзгерісі тарихқа әсер етпейді.</p>
     </section>
     <section>
-        <h2>Reconciliation (алдын ала қарау)</h2>
+        <h2>Сәйкестендіру (алдын ала қарау)</h2>
         <div class="panel">
             <div class="kv"><span>Жетіспейтін материал XP</span><b>@p.MissingResourceXp</b></div>
             <div class="kv"><span>Жетіспейтін тест XP</span><b>@p.MissingTestXp</b></div>
@@ -28,8 +28,8 @@
             <div class="kv"><span>Жетіспейтін курс аяқтау</span><b>@p.MissingCourseCompletions</b></div>
             <div class="kv"><span>Уақыты белгісіз (өткізіледі)</span><b>@p.SkippedCourseCompletionsUnknownTime</b></div>
             <div class="kv"><span>Әсер ететін студент</span><b>@p.StudentsAffected</b></div>
-            <form method="post" asp-action="Reconcile" data-confirm="Сақталған оқу деректерінен жетіспейтін XP жазбаларын қосу керек пе? Әрекет idempotent, бар жазбалар өзгермейді." data-single-submit>
-                <button class="btn" type="submit">Reconciliation орындау</button>
+            <form method="post" asp-action="Reconcile" data-confirm="Сақталған оқу деректерінен жетіспейтін XP жазбаларын қосу керек пе? Әрекетті қайталау қауіпсіз, бар жазбалар өзгермейді." data-confirm-label="Орындау" data-single-submit>
+                <button class="btn" type="submit"><partial name="_Icon" model="@("refresh")" />Сәйкестендіруді орындау</button>
             </form>
             <p class="muted-small">Тек сақталған жарамды деректер қолданылады, бастапқы уақыт сақталады, қайта іске қосу ештеңе қоспайды. Production-да тек рұқсатпен және backup-тан кейін орындаңыз.</p>
         </div>

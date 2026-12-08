@@ -1,32 +1,67 @@
 @model LessonViewModel
-@{ var r = Model.Resource; ViewData["Title"] = r.Title; }
-<article class="lesson-view">
-    <a class="text-link" asp-action="Course" asp-route-id="@r.Topic.CourseId">← @r.Topic.Course.Title</a>
-    <p class="muted">@r.Topic.Title · сабақ @Model.Position / @Model.Total · курс прогресі @Model.CourseProgress.ToString("0.##")%</p>
-    <span class="tag">@r.Type.ToDisplay()</span>
-    <h1>@r.Title</h1>
-    @if (r.Type is ResourceType.ExternalLink or ResourceType.ExternalVideo or ResourceType.Document)
-    {
-        @if (!string.IsNullOrWhiteSpace(r.Content)) { <div class="lesson-content"><partial name="_LessonContent" model="r.Content" /></div> }
-        <p><a class="btn btn-ghost" href="@r.ExternalUrl" target="_blank" rel="noopener noreferrer">Сыртқы ресурсты жаңа бетте ашу ↗</a></p>
-        <p class="muted">Сыртқы сайт Qadam-ға тиесілі емес. Материалды қарап шыққан соң «аяқтау» батырмасын басыңыз.</p>
-    }
-    else
-    {
-        <div class="lesson-content"><partial name="_LessonContent" model="r.Content" /></div>
-        @if (!string.IsNullOrWhiteSpace(r.ExternalUrl)) { <p><a class="text-link" href="@r.ExternalUrl" target="_blank" rel="noopener noreferrer">Қосымша материал ↗</a></p> }
-    }
-    @if (!Model.IsCompleted)
-    {
-        <form asp-action="Complete" method="post" data-single-submit><input type="hidden" name="id" value="@r.Id" /><button class="btn" type="submit">Материалды аяқтау</button></form>
-    }
-    else
-    {
-        <div class="notice success">✓ Бұл материал аяқталды.</div>
-    }
-    <nav class="lesson-nav" aria-label="Сабақтар навигациясы">
-        @if (Model.Previous is not null) { <a class="btn btn-ghost" asp-action="Resource" asp-route-id="@Model.Previous.Id">← @Model.Previous.Title</a> } else { <span></span> }
-        @if (Model.Next is not null) { <a class="btn" asp-action="Resource" asp-route-id="@Model.Next.Id">@Model.Next.Title →</a> }
-        else { <a class="btn" asp-action="Course" asp-route-id="@r.Topic.CourseId">Курс бетіне оралу</a> }
-    </nav>
-</article>
+@{
+    var r = Model.Resource;
+    ViewData["Title"] = r.Title;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var progress = Model.CourseProgress.ToString("0.##", inv);
+}
+<div class="lesson-layout">
+    <aside class="curriculum" aria-label="Курс мазмұны">
+        <div class="curriculum-head">
+            <a class="text-link inline" asp-action="Course" asp-route-id="@r.Topic.CourseId"><partial name="_Icon" model="@("arrow-left")" />@r.Topic.Course.Title</a>
+            <div class="progress-label"><span>Курс прогресі</span><b>@progress%</b></div>
+            <div class="progress sm" role="progressbar" aria-label="Курс прогресі" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"><i style="width:@progress%"></i></div>
+        </div>
+        <details class="curriculum-body" open>
+            <summary>Курс мазмұны</summary>
+            @foreach (var topic in Model.Curriculum)
+            {
+                <div class="curriculum-topic">
+                    <span class="nav-label">@topic.Order. @topic.Title</span>
+                    @foreach (var item in topic.Items)
+                    {
+                        <a asp-action="Resource" asp-route-id="@item.Id" aria-current="@(item.Id == r.Id ? "page" : null)" class="@(item.Completed ? "done" : null)">
+                            <span class="lesson-check" aria-hidden="true">@if (item.Completed) { <partial name="_Icon" model="@("tick")" /> }</span>
+                            <span>@item.Title<span class="visually-hidden">@(item.Completed ? " (аяқталды)" : "")</span></span>
+                        </a>
+                    }
+                </div>
+            }
+        </details>
+    </aside>
+    <article class="lesson-view">
+        <div class="lesson-meta"><span class="tag">@r.Type.ToDisplay()</span><span class="muted-small">@r.Topic.Title · сабақ @Model.Position / @Model.Total</span></div>
+        <h1>@r.Title</h1>
+        @if (r.Type is ResourceType.ExternalLink or ResourceType.ExternalVideo or ResourceType.Document)
+        {
+            @if (!string.IsNullOrWhiteSpace(r.Content)) { <div class="lesson-content"><partial name="_LessonContent" model="r.Content" /></div> }
+            <div class="notice">
+                <div>
+                    <p>Сыртқы сайт Qadam-ға тиесілі емес. Материалды қарап шыққан соң «Материалды аяқтау» батырмасын басыңыз.</p>
+                    <a class="btn btn-ghost btn-small" href="@r.ExternalUrl" target="_blank" rel="noopener noreferrer"><partial name="_Icon" model="@("external")" />Сыртқы ресурсты ашу</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="lesson-content"><partial name="_LessonContent" model="r.Content" /></div>
+            @if (!string.IsNullOrWhiteSpace(r.ExternalUrl)) { <p><a class="text-link" href="@r.ExternalUrl" target="_blank" rel="noopener noreferrer"><partial name="_Icon" model="@("external")" />Қосымша материал</a></p> }
+        }
+        <div class="lesson-complete">
+            @if (!Model.IsCompleted)
+            {
+                <form asp-action="Complete" method="post" data-single-submit><input type="hidden" name="id" value="@r.Id" /><button class="btn" type="submit"><partial name="_Icon" model="@("tick")" />Материалды аяқтау</button></form>
+                <span class="muted-small">Аяқталған материал курс прогресіне қосылады және XP береді (бір рет).</span>
+            }
+            else
+            {
+                <span class="status-badge ok"><partial name="_Icon" model="@("check-circle")" />Бұл материал аяқталды</span>
+            }
+        </div>
+        <nav class="lesson-nav" aria-label="Сабақтар навигациясы">
+            @if (Model.Previous is not null) { <a class="lesson-nav-link prev" asp-action="Resource" asp-route-id="@Model.Previous.Id"><span class="muted-small"><partial name="_Icon" model="@("arrow-left")" />Алдыңғы</span><b>@Model.Previous.Title</b></a> } else { <span></span> }
+            @if (Model.Next is not null) { <a class="lesson-nav-link next" asp-action="Resource" asp-route-id="@Model.Next.Id"><span class="muted-small">Келесі<partial name="_Icon" model="@("arrow-right")" /></span><b>@Model.Next.Title</b></a> }
+            else { <a class="lesson-nav-link next" asp-action="Course" asp-route-id="@r.Topic.CourseId"><span class="muted-small">Соңғы сабақ</span><b>Курс бетіне оралу</b></a> }
+        </nav>
+    </article>
+</div>

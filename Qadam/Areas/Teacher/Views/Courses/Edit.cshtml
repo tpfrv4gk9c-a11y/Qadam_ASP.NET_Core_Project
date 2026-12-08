@@ -1,4 +1,5 @@
 @model CourseEditViewModel
 @{ ViewData["Title"] = "Курсты өзгерту"; }
-<div class="dashboard-heading"><h1>Курсты өзгерту</h1></div>
+<div class="dashboard-heading"><div><span class="eyebrow"><partial name="_Icon" model="@("edit")" />Курс</span><h1>Курсты өзгерту</h1></div>
+    <div class="actions"><a class="btn btn-ghost" asp-controller="Content" asp-action="Manage" asp-route-courseId="@Model.Id"><partial name="_Icon" model="@("layers")" />Мазмұн</a></div></div>
 <partial name="_CourseForm" model="Model" />

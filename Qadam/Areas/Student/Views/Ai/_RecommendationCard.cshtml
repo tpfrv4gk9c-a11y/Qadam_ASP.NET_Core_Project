@@ -1,12 +1,21 @@
 @model RecommendationCard
+@{
+    var tone = Model.Priority.ToString().ToLowerInvariant() switch { "high" => "danger", "medium" => "warning", _ => "neutral" };
+}
 <article class="rec-card priority-@Model.Priority.ToString().ToLowerInvariant()">
-    <div class="rec-meta"><span class="status-badge">@Model.Priority.ToDisplay() басымдық</span><span class="status-badge alt">@Model.Purpose.ToDisplay()</span>@if (Model.Status == RecommendationStatus.Opened) { <span class="status-badge ok">@Model.Status.ToDisplay()</span> }</div>
+    <div class="rec-meta">
+        <span class="status-badge @tone dot">@Model.Priority.ToDisplay() басымдық</span>
+        <span class="status-badge alt">@Model.Purpose.ToDisplay()</span>
+        @if (Model.Status == RecommendationStatus.Opened) { <span class="status-badge ok"><partial name="_Icon" model="@("tick")" />@Model.Status.ToDisplay()</span> }
+    </div>
     <h3>@Model.ResourceTitle</h3>
     <p class="muted-small">@Model.CourseTitle · @Model.TopicTitle</p>
-    <p><b>Неліктен:</b> @Model.Reason</p>
-    @if (Model.LearningGoal is not null) { <p><b>Мақсат:</b> @Model.LearningGoal</p> }
+    <dl class="rec-reason">
+        <dt>Неліктен</dt><dd>@Model.Reason</dd>
+        @if (Model.LearningGoal is not null) { <dt>Оқу мақсаты</dt><dd>@Model.LearningGoal</dd> }
+    </dl>
     <div class="actions">
-        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="OpenRecommendation" asp-route-id="@Model.Id"><button class="btn btn-small" type="submit">Материалды ашу</button></form>
-        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="DismissRecommendation" asp-route-id="@Model.Id"><input type="hidden" name="returnUrl" value="@Context.Request.Path" /><button class="btn btn-small btn-ghost" type="submit" aria-label="Ұсынысты жабу: @Model.ResourceTitle">Жабу</button></form>
+        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="OpenRecommendation" asp-route-id="@Model.Id"><button class="btn btn-small" type="submit"><partial name="_Icon" model="@("book-open")" />Материалды ашу</button></form>
+        <form method="post" asp-area="Student" asp-controller="Ai" asp-action="DismissRecommendation" asp-route-id="@Model.Id"><input type="hidden" name="returnUrl" value="@Context.Request.Path" /><button class="btn btn-small btn-plain" type="submit" aria-label="Ұсынысты жабу: @Model.ResourceTitle">Жабу</button></form>
     </div>
 </article>
